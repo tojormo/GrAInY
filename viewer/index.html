@@ -427,14 +427,25 @@ nav.bnav{display:none}
     return [Math.min(...vals), Math.max(...vals)];
   }
   function fmtMetric(v, def) { return v == null ? '—' : Number(v).toFixed(def.digits); }
+  // 色の位置（0〜1）：数値の2乗でグラデーションをかけ、大きい値ほど色の変化を強調する
+  // （表示する数値は元の値のまま）
+  const sq = v => v * v;
+  function metricT(v, def) {
+    const [lo, hi] = metricDomain(def);
+    return hi === lo ? 0.5 : (sq(v) - sq(lo)) / (sq(hi) - sq(lo));
+  }
+  // 色の位置 t に対応する元の数値（凡例の目盛り用）
+  function metricValueAt(t, def) {
+    const [lo, hi] = metricDomain(def);
+    return Math.sqrt(sq(lo) + t * (sq(hi) - sq(lo)));
+  }
   // 選択中の表示データでの圃場の色
   function fieldColor(f) {
     const def = metricDef();
     if (!def.key) return colorForVariety(f.variety);
     const v = f.metrics[def.key];
     if (v == null) return NA_COLOR;
-    const [lo, hi] = metricDomain(def);
-    return lerpColor(def.stops, hi === lo ? 0.5 : (v - lo) / (hi - lo));
+    return lerpColor(def.stops, metricT(v, def));
   }
 
   const COLOR_PALETTE = [
@@ -798,12 +809,12 @@ nav.bnav{display:none}
     legend.classList.toggle('grad', !!def.key);
     if (def.key) {
       const [lo, hi] = metricDomain(def);
-      const mid = (lo + hi) / 2;
+      const mid = metricValueAt(0.5, def);   // バー中央に当たる元の数値
       const na = Object.values(fieldsMap).filter(f => markers[f.key] && f.metrics[def.key] == null).length;
       legend.innerHTML =
         `<div class="lg-title">${esc(def.label)}${def.unit ? `<small>${esc(def.unit)}</small>` : ''}${def.note ? `<small>${esc(def.note)}</small>` : ''}</div>` +
         `<div class="lg-bar" style="background:linear-gradient(to right,${def.stops.join(',')})"></div>` +
-        `<div class="lg-scale"><span>${fmtMetric(lo, def)}</span><span>${fmtMetric(mid, { digits: (def.domain && !Number.isInteger(mid)) ? 1 : def.digits })}</span><span>${fmtMetric(hi, def)}</span></div>` +
+        `<div class="lg-scale"><span>${fmtMetric(lo, def)}</span><span>${fmtMetric(mid, { digits: def.domain ? 1 : def.digits })}</span><span>${fmtMetric(hi, def)}</span></div>` +
         (na ? `<div class="lg-na"><span class="legend-dot"></span>データなし（${na}圃場）</div>` : '');
       return;
     }
