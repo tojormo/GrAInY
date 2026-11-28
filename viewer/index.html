@@ -98,11 +98,13 @@ header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padd
 .leaflet-control-layers-toggle{width:42px!important;height:42px!important}
 .leaflet-control-attribution{border-radius:var(--r-s) 0 0 0;font-size:10px}
 
-/* 色分け：PC は地図左上のフローティングカード */
+/* 表示データ：PC は地図左上のフローティングカード */
 #metricBar{position:absolute;top:14px;left:14px;z-index:620;max-width:calc(100% - 100px);display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;background:rgba(255,255,255,.96);border-radius:var(--r-l);box-shadow:var(--sh-2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #metricBar.hidden{display:none}
 #metricBar .lbl{flex:0 0 auto;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--mute)}
-#metricBar .lbl svg.i{width:17px;height:17px}
+#metricBar .lbl svg.i{width:18px;height:18px;color:var(--ink2)}
+#metricBar .lbl span{display:flex;flex-direction:column;line-height:1.15;color:var(--ink);font-weight:800}
+#metricBar small{display:block;font-size:9px;font-weight:600;letter-spacing:.14em;color:var(--mute2)}
 #metricBar .chip{height:34px;padding:0 12px}
 #metricBar .chip::before{display:none}
 #metricBar .sheet-h{display:none}
@@ -240,7 +242,7 @@ nav.bnav{display:none}
   .bnav button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--ink)}
   .bnav button:disabled{opacity:.35}
 
-  /* 色分け：スマホはボトムシート */
+  /* 表示データ：スマホはボトムシート */
   #metricBar{top:auto;left:0;right:0;bottom:0;max-width:none;flex-direction:column;align-items:stretch;gap:10px;padding:10px 16px 16px;border-radius:var(--r-l) var(--r-l) 0 0;box-shadow:0 -8px 30px rgba(16,34,66,.18);transform:translateY(110%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;z-index:800}
   body.sheet-open #metricBar{transform:none;visibility:visible;transition:transform .25s ease}
   .views{overflow:hidden}
@@ -310,11 +312,11 @@ nav.bnav{display:none}
     <div id="legend"></div>
   </div>
 
-  <!-- 色分け指標（PC：地図上のカード / スマホ：ボトムシート） -->
+  <!-- 表示データ（PC：地図上のカード / スマホ：ボトムシート） -->
   <div id="metricBar">
-    <div class="sheet-h"><b>色分け</b><button type="button" onclick="toggleSheet(false)" aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="lbl"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.3-1-1.6-1-2.7 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.3 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/></svg>色分け</div>
-    <div id="metricChips" class="chips" role="radiogroup" aria-label="圃場アイコンの色分け"></div>
+    <div class="sheet-h"><b><small>DATA LAYER</small>表示データ</b><button type="button" onclick="toggleSheet(false)" aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="lbl"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span><small>DATA LAYER</small>表示データ</span></div>
+    <div id="metricChips" class="chips" role="radiogroup" aria-label="地図に表示するデータ"></div>
   </div>
 
   <div id="listView" class="view">
@@ -332,7 +334,7 @@ nav.bnav{display:none}
 <nav class="bnav" aria-label="メインメニュー">
   <button type="button" class="on" data-tab="map" onclick="switchTab('map')"><svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>地図</button>
   <button type="button" data-tab="list" onclick="switchTab('list')"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>一覧</button>
-  <button type="button" id="navMetric" onclick="toggleSheet()"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.3-1-1.6-1-2.7 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.3 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/></svg>色分け</button>
+  <button type="button" id="navMetric" onclick="toggleSheet()"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>データ</button>
   <button type="button" onclick="fitAll()"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>全体表示</button>
 </nav>
 
@@ -392,7 +394,7 @@ nav.bnav{display:none}
   const typeLabel = t => TYPE_LABELS[t] || t || '';
   const typeRank = t => { const i = TYPE_ORDER.indexOf(t); return i === -1 ? TYPE_ORDER.length : i; };
 
-  // 色分け指標（photo_field_joined.json にジョインした数値）
+  // 表示データ（photo_field_joined.json にジョインした数値）
   // stops: 値の小さい側 → 大きい側の色。domain: 固定範囲（null ならデータの最小〜最大）
   const METRICS = [
     { key: '', label: '品種' },
@@ -425,7 +427,7 @@ nav.bnav{display:none}
     return [Math.min(...vals), Math.max(...vals)];
   }
   function fmtMetric(v, def) { return v == null ? '—' : Number(v).toFixed(def.digits); }
-  // 現在の色分けモードでの圃場の色
+  // 選択中の表示データでの圃場の色
   function fieldColor(f) {
     const def = metricDef();
     if (!def.key) return colorForVariety(f.variety);
