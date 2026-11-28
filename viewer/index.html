@@ -69,6 +69,19 @@ header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padd
 .chip.on .w{color:var(--lv3)}
 .chip.on .n{background:rgba(255,255,255,.16);color:#fff}
 .chip.all::before{display:none}
+.fbar[hidden]{display:none}
+.fbar-x{flex:0 0 auto;width:34px;height:34px;border:0;border-radius:50%;background:var(--bg);color:var(--mute);display:grid;place-items:center}
+.fbar-x svg.i{width:16px;height:16px}
+.fbar-x:hover{color:var(--ink)}
+.dtoggle{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.dtoggle svg.i{width:18px;height:18px}
+.dtoggle .dt-v{font-weight:600;color:var(--mute)}
+.dtoggle:hover{border-color:var(--ink2);background:var(--tint)}
+.dtoggle[aria-expanded="true"]{border-color:var(--ink);background:var(--tint)}
+.dtoggle.active{border-color:var(--ink);background:var(--ink);color:#fff}
+.dtoggle.active .dt-v{color:var(--lv3)}
+.fitctl button{display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:0;background:var(--paper);font-size:12px;font-weight:700;color:var(--ink)}
+.fitctl button svg.i{width:17px;height:17px}
 .summary{flex:0 0 auto;display:flex;align-items:baseline;gap:4px;font-size:12px;color:var(--mute);white-space:nowrap}
 .summary b{font-size:18px;font-weight:800;color:var(--ink);font-feature-settings:"tnum"}
 
@@ -213,6 +226,11 @@ nav.bnav{display:none}
   .fbar .chips{gap:6px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:28px}
   .chip{height:34px;padding:0 11px;font-size:12.5px}
   .summary{display:none}
+  .dtoggle{width:40px;padding:0;justify-content:center;position:relative}
+  .dtoggle .dt-l,.dtoggle .dt-v{display:none}
+  .dtoggle.active::after{content:attr(data-n);position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px #fff}
+  .fbar-x{margin-right:10px}
+  .fitctl{display:none}
 
   /* 下部固定ナビ（片手操作） */
   nav.bnav{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--paper);border-top:1px solid var(--line);z-index:700}
@@ -271,6 +289,8 @@ nav.bnav{display:none}
     <input id="fieldSearch" type="search" list="fieldList" placeholder="圃場名で検索（例：248）" autocomplete="off" enterkeyhint="search">
     <datalist id="fieldList"></datalist>
   </label>
+  <div id="summary" class="summary"></div>
+  <button type="button" id="dateToggle" class="dtoggle" aria-expanded="false" aria-controls="dateBar" onclick="toggleDateBar()"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="dt-l">撮影日</span><span class="dt-v" id="dateToggleVal">すべて</span></button>
   <nav class="seg" aria-label="表示切替">
     <button type="button" class="on" id="tabMapBtn" data-tab="map" onclick="switchTab('map')"><svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>地図</button>
     <button type="button" id="tabListBtn" data-tab="list" onclick="switchTab('list')"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>一覧</button>
@@ -278,10 +298,10 @@ nav.bnav{display:none}
 </header>
 
 <!-- 撮影日フィルタ（地図・一覧で共通） -->
-<div class="fbar">
+<div class="fbar" id="dateBar" hidden>
   <div class="lbl"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>撮影日</span></div>
   <div id="dateChips" class="chips" role="group" aria-label="撮影日で絞り込み"></div>
-  <div id="summary" class="summary"></div>
+  <button type="button" class="fbar-x" onclick="toggleDateBar(false)" aria-label="撮影日の絞り込みを閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
 <main class="views">
@@ -516,6 +536,17 @@ nav.bnav{display:none}
     });
     esriSat.addTo(map); // ベースは衛星写真
     L.control.layers({ "衛星写真": esriSat, "標準地図": osmLayer }, null, { position: 'topright' }).addTo(map);
+    const FitCtl = L.Control.extend({
+      options: { position: 'bottomright' },
+      onAdd() {
+        const box = L.DomUtil.create('div', 'leaflet-bar fitctl');
+        box.innerHTML = '<button type="button" title="全圃場が収まるように表示"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>全体表示</button>';
+        L.DomEvent.disableClickPropagation(box);
+        box.querySelector('button').addEventListener('click', fitAll);
+        return box;
+      }
+    });
+    new FitCtl().addTo(map);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     addLabelControl();
     map.on('popupopen', () => document.body.classList.add('popup-open'));
@@ -959,11 +990,41 @@ nav.bnav{display:none}
     const bar = document.getElementById('metricBar');
     document.documentElement.style.setProperty('--sheet-h', bar.offsetHeight + 'px');
   }
+  // 全体表示：ポップアップ・シートを閉じ、地図サイズを確定してから全圃場が収まるように表示
   function fitAll() {
-    if (currentTab !== 'map') switchTab('map');
+    if (!map) return;
+    const wasList = currentTab !== 'map';
+    if (wasList) switchTab('map');
+    map.closePopup();
+    if (document.body.classList.contains('sheet-open')) toggleSheet(false);
     const pts = Object.values(fieldsMap).filter(f => f.lat != null).map(f => [f.lat, f.lng]);
-    if (map && pts.length) setTimeout(() => map.fitBounds(L.latLngBounds(pts).pad(0.15)), 60);
+    if (!pts.length) return;
+    setTimeout(() => {
+      map.invalidateSize();
+      map.flyToBounds(L.latLngBounds(pts).pad(0.15), { duration: 0.6 });
+    }, wasList ? 120 : 0);
   }
+
+  // 撮影日の絞り込みバー：通常は非表示。ヘッダーのボタンで開閉し、絞り込み中はボタンに表示
+  function toggleDateBar(open) {
+    const bar = document.getElementById('dateBar');
+    if (open === undefined) open = bar.hidden;
+    bar.hidden = !open;
+    document.getElementById('dateToggle').setAttribute('aria-expanded', open);
+    if (map) setTimeout(() => { map.invalidateSize(); updateLabelVisibility(); }, 0);
+  }
+  function updateDateToggle() {
+    const btn = document.getElementById('dateToggle');
+    const sel = [...state.dates].sort().reverse();
+    const on = sel.length > 0;
+    btn.classList.toggle('active', on);
+    btn.dataset.n = sel.length;
+    document.getElementById('dateToggleVal').textContent =
+      !on ? 'すべて' : sel.length === 1 ? fmtShort(sel[0]) : `${fmtShort(sel[0])} ほか${sel.length - 1}日`;
+    btn.title = on ? `撮影日：${sel.map(fmtShort).join('、')} で絞り込み中` : '撮影日で絞り込み';
+  }
+  const _renderDateChips = renderDateChips;
+  renderDateChips = function () { _renderDateChips(); updateDateToggle(); };
   const normName = s => String(s || '').normalize('NFKC').replace(/\s/g, '').toLowerCase();
   function buildSearch() {
     const fields = Object.values(fieldsMap).filter(f => f.lat != null)
