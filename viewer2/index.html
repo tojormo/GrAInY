@@ -257,6 +257,7 @@ nav.bnav{display:none}
   #legend{left:10px;bottom:22px;max-width:calc(100% - 70px);padding:8px 12px}
   #legend.grad{min-width:0;width:220px}
   body.popup-open #legend{display:none}
+  body.popup-open .leaflet-top.leaflet-right{display:none}   /* ポップアップ表示中は右上の操作ボタンを隠して重なりを防ぐ */
 
   .list-wrap{padding:12px 12px 32px}
   .ctl{padding:10px 12px}
@@ -309,8 +310,29 @@ nav.bnav{display:none}
 .fm input:focus{outline:0;border-color:var(--lv1);box-shadow:0 0 0 3px rgba(30,79,163,.14)}
 .fm .chk{flex-direction:row;align-items:center;gap:6px;font-weight:500}
 .fm .note{font-size:11px;font-weight:500;color:var(--mute);line-height:1.5}
+.pop .acts{display:flex;flex-direction:column;gap:8px}
+.pop .acts .btn + .btn{margin-top:0}
 @media (max-width:767px){
+  /* ポップアップを縦に圧縮（iPhone SE の Safari でもボタンまで収まるように） */
+  .leaflet-popup-content{margin:10px 12px;min-width:0;width:min(276px, calc(100vw - 56px))!important;font-size:12px;line-height:1.4}
+  .leaflet-container a.leaflet-popup-close-button{top:6px;right:6px;width:26px;height:26px;font-size:19px}
+  .pop > .eyebrow{display:none}
+  .pop .t{font-size:16px;margin:0 0 6px;padding-right:26px}
+  .pop dl{grid-template-columns:auto 1fr auto 1fr;gap:2px 8px;padding:6px 8px;margin:0 0 6px}
+  .pop dt{font-size:10px;align-self:center}
+  .pop dd{font-size:12px;align-self:center;white-space:nowrap}
+  .pop .dates{margin:0 0 8px;gap:4px}
+  .pill{font-size:10px;padding:1px 7px}
+  .pop .none{margin-bottom:4px!important;font-size:11px}
+  .pop .acts{flex-direction:row}
+  .pop .acts .btn{flex:1 1 0;width:auto;height:36px;padding:0 8px;font-size:12px;gap:4px;white-space:nowrap;min-width:0}
+  .pop .acts .btn svg.i{width:15px;height:15px}
   #shotModal,#keyModal{align-items:flex-end;padding:0}
+  .shot .mhead{padding:10px 16px}
+  .shot .mhead h2{font-size:17px}
+  .shot-prev{max-height:30vh}
+  .shot dl{margin:10px 0;padding:8px 12px;gap:3px 12px;font-size:12px}
+  .shot-act .btn{height:40px}
   .shot{max-width:none;border-radius:var(--r-l) var(--r-l) 0 0}
   .shot .mbody{padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
 }
@@ -807,7 +829,7 @@ nav.bnav{display:none}
     Object.values(fieldsMap).forEach(f => {
       if (f.lat == null || f.lng == null) return;
       const marker = L.circleMarker([f.lat, f.lng], { radius: 8, color: strokeFor(f), weight: 2, fillColor: fieldColor(f), fillOpacity: 0.9 }).addTo(map);
-      marker.bindPopup('', { autoPan: true, closeButton: true, maxWidth: 280, autoPanPaddingTopLeft: L.point(16, 80), autoPanPaddingBottomRight: L.point(16, 24) });
+      marker.bindPopup('', { autoPan: true, closeButton: true, maxWidth: 280, autoPanPaddingTopLeft: L.point(16, matchMedia('(max-width:767px)').matches ? 10 : 80), autoPanPaddingBottomRight: L.point(16, matchMedia('(max-width:767px)').matches ? 10 : 24) });
       marker.bindTooltip(String(f.name).normalize('NFKC'), { permanent: true, direction: 'bottom', offset: [0, 6], className: 'flabel', interactive: false });
       markers[f.key] = marker;
     });
@@ -892,6 +914,11 @@ nav.bnav{display:none}
     cam.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M3 8h3.5l1.5-2h8l1.5 2H21a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>写真を撮って送る';
     cam.addEventListener('click', () => startShot(f.key));
     div.appendChild(cam);
+    // ボタンを1つの行にまとめる（スマホでは横並びにして縦を節約）
+    const acts = document.createElement('div');
+    acts.className = 'acts';
+    div.querySelectorAll(':scope > .btn').forEach(b => acts.appendChild(b));
+    div.appendChild(acts);
     return div;
   }
 
