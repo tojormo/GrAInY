@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>圃場データViewer | GrAInY</title>
+<title>圃場データViewer v2 | GrAInY</title>
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -276,6 +276,44 @@ nav.bnav{display:none}
   .mbody .grid{grid-template-columns:repeat(2,1fr)}
   .lb-nav .btn{min-width:84px}
 }
+/* ===== v2：現在地 ===== */
+.locctl button{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:0;background:var(--paper);color:var(--ink)}
+.locctl button svg.i{width:20px;height:20px}
+.locctl button.busy svg.i{animation:locspin 1s linear infinite}
+.locctl button.on{color:#1a73e8}
+@keyframes locspin{to{transform:rotate(360deg)}}
+.me-dot{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(26,115,232,.4),0 2px 6px rgba(0,0,0,.3)}
+.me-dot::after{content:"";position:absolute;inset:-9px;border-radius:50%;background:rgba(26,115,232,.25);animation:mepulse 1.8s ease-out infinite}
+@keyframes mepulse{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
+
+/* ===== v2：撮影して送信 ===== */
+.pop .btn + .btn,.pop .none + .btn + .btn{margin-top:8px}
+.btn.cam{background:var(--paper);color:var(--ink);border-color:var(--ink);box-shadow:none}
+.btn.cam:hover{background:var(--tint)}
+.btn.cam svg.i{width:18px;height:18px}
+.shot{max-width:440px}
+.shot .mbody{padding:16px 20px 20px}
+.shot-prev{width:100%;max-height:46vh;object-fit:contain;display:block;border-radius:var(--r);background:#000}
+.shot dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0;padding:12px 14px;background:var(--paper);border-radius:var(--r);box-shadow:var(--sh-1);font-size:13px}
+.shot dt{color:var(--mute);font-size:12px;white-space:nowrap}
+.shot dd{margin:0;font-weight:600;word-break:break-all}
+.shot dd .sub{display:block;font-size:11px;font-weight:500;color:var(--mute)}
+.shot .lnk{border:0;background:none;padding:0;margin-left:8px;color:var(--lv1);font-size:12px;font-weight:700;text-decoration:underline}
+.shot-act{display:flex;gap:10px}
+.shot-act .btn{flex:1}
+.shot-st{margin-top:10px;font-size:12px;text-align:center;color:var(--mute);min-height:1.2em}
+.shot-st.err{color:var(--accent);font-weight:700}
+.fm{display:flex;flex-direction:column;gap:12px;margin:6px 0 16px}
+.fm label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--mute)}
+.fm input[type=text],.fm input[type=password]{height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:var(--r-s);font-size:15px;background:var(--paper)}
+.fm input:focus{outline:0;border-color:var(--lv1);box-shadow:0 0 0 3px rgba(30,79,163,.14)}
+.fm .chk{flex-direction:row;align-items:center;gap:6px;font-weight:500}
+.fm .note{font-size:11px;font-weight:500;color:var(--mute);line-height:1.5}
+@media (max-width:767px){
+  #shotModal,#keyModal{align-items:flex-end;padding:0}
+  .shot{max-width:none;border-radius:var(--r-l) var(--r-l) 0 0}
+  .shot .mbody{padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
@@ -339,6 +377,50 @@ nav.bnav{display:none}
 </nav>
 
 <div id="toast" role="status" aria-live="polite"></div>
+
+<!-- v2：撮影写真の確認・送信 -->
+<input type="file" id="shotInput" accept="image/*" capture="environment" hidden>
+<div id="shotModal" class="ov">
+  <div class="mcard shot">
+    <div class="mhead">
+      <div><div class="eyebrow">New Photo</div><h2>写真を送信</h2></div>
+      <button type="button" class="btn ghost x" onclick="closeShot()">閉じる</button>
+    </div>
+    <div class="mbody">
+      <img id="shotPreview" class="shot-prev" alt="撮影した写真">
+      <dl>
+        <dt>圃場</dt><dd id="shotField">-</dd>
+        <dt>記録者</dt><dd><span id="shotUser">-</span><button type="button" class="lnk" onclick="openKeyModal()">変更</button></dd>
+        <dt>位置</dt><dd id="shotCoords">取得中…</dd>
+        <dt>撮影種別</dt><dd id="shotType">-</dd>
+      </dl>
+      <div class="shot-act">
+        <button type="button" class="btn ghost" onclick="retakeShot()">撮り直す</button>
+        <button type="button" class="btn" id="shotSendBtn" onclick="sendShot()">送信</button>
+      </div>
+      <div class="shot-st" id="shotStatus"></div>
+    </div>
+  </div>
+</div>
+
+<!-- v2：記録者・送信キー（上層フォルダの入力アプリと共通の保存先） -->
+<div id="keyModal" class="ov">
+  <div class="mcard shot">
+    <div class="mhead">
+      <div><div class="eyebrow">Recorder</div><h2>記録者・送信キー</h2></div>
+      <button type="button" class="btn ghost x" onclick="closeKeyModal()">閉じる</button>
+    </div>
+    <div class="mbody">
+      <div class="fm">
+        <label>ユーザー名（記録者）<input type="text" id="keyUser" placeholder="例: 東条　太郎" autocomplete="off"></label>
+        <label>送信キー<input type="password" id="keySecret" placeholder="送信キーを入力" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="chk"><input type="checkbox" onchange="document.getElementById('keySecret').type = this.checked ? 'text' : 'password'">キーを表示する</label>
+        <div class="note">入力アプリ（圃場データ収集）と同じ記録者・送信キーを使います。この端末に保存され、次回から入力不要です。</div>
+      </div>
+      <button type="button" class="btn" style="width:100%" onclick="saveKeyModal()">保存</button>
+    </div>
+  </div>
+</div>
 
 <!-- 圃場ごとの写真（地図ピンから） -->
 <div id="galleryModal" class="ov">
@@ -562,6 +644,7 @@ nav.bnav{display:none}
       }
     });
     new FitCtl().addTo(map);
+    addLocateControl();   // v2：現在地ボタン（押した時だけ現在地へ移動）
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     addLabelControl();
     map.on('popupopen', () => document.body.classList.add('popup-open'));
@@ -802,6 +885,13 @@ nav.bnav{display:none}
       div.appendChild(note);
       div.appendChild(btn);
     }
+    // v2：この圃場で写真を撮影して送信
+    const cam = document.createElement('button');
+    cam.type = 'button';
+    cam.className = 'btn cam';
+    cam.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M3 8h3.5l1.5-2h8l1.5 2H21a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>写真を撮って送る';
+    cam.addEventListener('click', () => startShot(f.key));
+    div.appendChild(cam);
     return div;
   }
 
@@ -981,7 +1071,7 @@ nav.bnav{display:none}
   document.getElementById('lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox' || e.target.classList.contains('lb')) closeLightbox(); });
   document.addEventListener('keydown', e => {
     const lbOpen = document.getElementById('lightbox').style.display === 'flex';
-    if (e.key === 'Escape') { if (lbOpen) closeLightbox(); else closeGallery(); toggleSheet(false); }
+    if (e.key === 'Escape') { if (lbOpen) closeLightbox(); else { closeGallery(); closeShot(); } toggleSheet(false); }
     if (lbOpen && e.key === 'ArrowLeft') lightboxPrev();
     if (lbOpen && e.key === 'ArrowRight') lightboxNext();
   });
@@ -1058,6 +1148,206 @@ nav.bnav{display:none}
     };
     input.addEventListener('input', e => { if (e.inputType === 'insertReplacementText' || !e.inputType) go(); }); // 候補から選択
     input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  }
+
+
+  // =============================================================
+  // v2：現在地表示
+  //   位置情報ボタンを押した時だけ端末の位置情報を取得し、現在地を中心に表示する。
+  //   押さない場合は従来どおり（全圃場が収まる表示）。
+  // =============================================================
+  let meMarker = null, meCircle = null, meLatLng = null;
+  function locateMe(btn) {
+    if (!navigator.geolocation) { toast('この端末では位置情報を利用できません'); return; }
+    if (btn) btn.classList.add('busy');
+    navigator.geolocation.getCurrentPosition(pos => {
+      if (btn) { btn.classList.remove('busy'); btn.classList.add('on'); }
+      const { latitude, longitude, accuracy } = pos.coords;
+      meLatLng = L.latLng(latitude, longitude);
+      if (currentTab !== 'map') switchTab('map');
+      if (!meMarker) {
+        meCircle = L.circle(meLatLng, { radius: accuracy, color: '#1a73e8', weight: 1, fillColor: '#1a73e8', fillOpacity: 0.12, interactive: false }).addTo(map);
+        meMarker = L.marker(meLatLng, { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), keyboard: false, zIndexOffset: 1000 })
+          .bindTooltip('現在地', { direction: 'top', offset: [0, -10] }).addTo(map);
+      } else {
+        meMarker.setLatLng(meLatLng); meCircle.setLatLng(meLatLng).setRadius(accuracy);
+      }
+      map.closePopup();
+      map.flyTo(meLatLng, Math.max(map.getZoom(), 17), { duration: 0.6 });
+    }, err => {
+      if (btn) btn.classList.remove('busy');
+      toast(err.code === 1 ? '位置情報の利用が許可されていません（端末・ブラウザの設定で許可してください）' : '現在地を取得できませんでした');
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+  }
+  function addLocateControl() {
+    const Ctl = L.Control.extend({
+      options: { position: 'bottomright' },
+      onAdd() {
+        const box = L.DomUtil.create('div', 'leaflet-bar locctl');
+        box.innerHTML = '<button type="button" title="現在地を表示" aria-label="現在地を表示"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button>';
+        L.DomEvent.disableClickPropagation(box);
+        const b = box.querySelector('button');
+        b.addEventListener('click', () => locateMe(b));
+        return box;
+      }
+    });
+    new Ctl().addTo(map);
+  }
+
+  // =============================================================
+  // v2：圃場ピンから写真を撮影して GAS へ送信
+  //   GAS・送信キー・記録者・ペイロード形式は上層フォルダの入力アプリ（index.html）と同じ。
+  //   撮影種別（画角）は選ばない。GAS が既定のキーしか保存しないため、
+  //   写真は SHOT.IMAGE_KEY に入れて送り、imageType: null を併記する。
+  // =============================================================
+  const SHOT = {
+    GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbwqVeq6e8UOXKfpIjgECy94BX3I-Q9i-WYHQG6fdGTYG2TNi8DM2XPPz6ussF7DCS5A/exec",
+    SECRET_KEY_STORAGE_NAME: "fieldCollector_secretKey",   // 入力アプリと共通
+    USER_NAME_STORAGE_NAME: "fieldCollector_userName",     // 入力アプリと共通
+    IMAGE_KEY: "imgFieldHigh",                             // GAS 側で保存される既存キー（画角は選ばない）
+    IMAGE_MAX_SIDE: 1280,
+    IMAGE_QUALITY: 0.75
+  };
+  const Store = {
+    getCookie(name) {
+      try {
+        const key = name + '=';
+        for (let c of (document.cookie ? document.cookie.split(';') : [])) { c = c.trim(); if (c.indexOf(key) === 0) return decodeURIComponent(c.substring(key.length)); }
+      } catch (e) {}
+      return null;
+    },
+    setCookie(name, value) {
+      try {
+        const d = new Date(); d.setTime(d.getTime() + 3650 * 864e5);
+        document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + d.toUTCString() + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+      } catch (e) {}
+    },
+    get(name) { let v = null; try { v = localStorage.getItem(name); } catch (e) {} return v != null ? v : this.getCookie(name); },
+    set(name, value) { try { localStorage.setItem(name, value); } catch (e) {} this.setCookie(name, value); }
+  };
+  let shotField = null, shotFile = null, shotCoords = null, shotAfterKey = false;
+
+  function startShot(key) {
+    shotField = fieldsMap[key];
+    if (!shotField) return;
+    const inp = document.getElementById('shotInput');
+    inp.value = '';
+    inp.click();
+  }
+  function retakeShot() { if (shotField) startShot(shotField.key); }
+  document.getElementById('shotInput').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !shotField) return;
+    shotFile = file;
+    const prev = document.getElementById('shotPreview');
+    if (prev.dataset.url) URL.revokeObjectURL(prev.dataset.url);
+    prev.dataset.url = URL.createObjectURL(file);
+    prev.src = prev.dataset.url;
+    document.getElementById('shotField').textContent = String(shotField.name).normalize('NFKC');
+    document.getElementById('shotType').innerHTML = `指定なし<span class="sub">GAS には ${esc(typeLabel(SHOT.IMAGE_KEY.replace(/^img/, '')))} の欄で保存されます</span>`;
+    document.getElementById('shotStatus').textContent = '';
+    document.getElementById('shotStatus').className = 'shot-st';
+    document.getElementById('shotSendBtn').disabled = false;
+    refreshShotUser();
+    document.getElementById('shotModal').style.display = 'flex';
+    acquireShotCoords();
+  });
+  function refreshShotUser() {
+    document.getElementById('shotUser').textContent = Store.get(SHOT.USER_NAME_STORAGE_NAME) || '未設定';
+  }
+  // 送信座標：入力アプリと同じく端末GPSを優先。取得できない場合は圃場マスタの座標を使う
+  function acquireShotCoords() {
+    const el = document.getElementById('shotCoords');
+    const fallback = () => {
+      shotCoords = { lat: shotField.lat, lng: shotField.lng, source: 'field-master' };
+      el.innerHTML = `${shotField.lat.toFixed(6)}, ${shotField.lng.toFixed(6)}<span class="sub">端末GPSを取得できないため圃場の座標を使います</span>`;
+    };
+    shotCoords = null;
+    el.textContent = '取得中…';
+    if (!navigator.geolocation) { fallback(); return; }
+    navigator.geolocation.getCurrentPosition(pos => {
+      shotCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, source: 'device-gps' };
+      el.innerHTML = `${shotCoords.lat.toFixed(6)}, ${shotCoords.lng.toFixed(6)}<span class="sub">端末GPS（精度 約${Math.round(pos.coords.accuracy)}m）</span>`;
+    }, fallback, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+  }
+  function closeShot() { document.getElementById('shotModal').style.display = 'none'; }
+
+  function compressImageAndToBase64(file, maxSide = SHOT.IMAGE_MAX_SIDE, quality = SHOT.IMAGE_QUALITY) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > h) { if (w > maxSide) { h = Math.round(h * maxSide / w); w = maxSide; } }
+          else if (h > maxSide) { w = Math.round(w * maxSide / h); h = maxSide; }
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function sendShot() {
+    const st = document.getElementById('shotStatus');
+    const btn = document.getElementById('shotSendBtn');
+    const secretKey = Store.get(SHOT.SECRET_KEY_STORAGE_NAME);
+    const userName = Store.get(SHOT.USER_NAME_STORAGE_NAME);
+    if (!secretKey || !userName) { shotAfterKey = true; openKeyModal(); return; }
+    if (!shotFile || !shotField) return;
+    if (!shotCoords) { st.className = 'shot-st'; st.textContent = '位置情報を取得中です。少し待ってから送信してください。'; return; }
+    btn.disabled = true;
+    st.className = 'shot-st'; st.textContent = '画像圧縮・送信中…';
+    try {
+      const b64 = await compressImageAndToBase64(shotFile);
+      // 入力アプリ（index.html）と同じサロゲートキーで送信
+      const payload = {
+        secretKey: secretKey,
+        userName: userName,
+        fieldId: shotField.name,          // 圃場ID（圃場マスタの圃場名をそのまま）
+        lat: shotCoords.lat,
+        lng: shotCoords.lng,
+        coordSource: shotCoords.source,   // device-gps / field-master
+        imageType: null                   // 画角（撮影種別）は指定しない
+      };
+      payload[SHOT.IMAGE_KEY] = b64;
+      await fetch(SHOT.GAS_WEB_APP_URL, {
+        method: 'POST', mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      closeShot();
+      toast(`${String(shotField.name).normalize('NFKC')} の写真を送信しました`);
+    } catch (err) {
+      console.error('送信エラー:', err);
+      st.className = 'shot-st err';
+      st.textContent = '送信に失敗しました：' + err.message;
+      btn.disabled = false;
+    }
+  }
+
+  function openKeyModal() {
+    document.getElementById('keyUser').value = Store.get(SHOT.USER_NAME_STORAGE_NAME) || '';
+    document.getElementById('keySecret').value = Store.get(SHOT.SECRET_KEY_STORAGE_NAME) || '';
+    document.getElementById('keyModal').style.display = 'flex';
+    setTimeout(() => document.getElementById(document.getElementById('keyUser').value ? 'keySecret' : 'keyUser').focus(), 50);
+  }
+  function closeKeyModal() { shotAfterKey = false; document.getElementById('keyModal').style.display = 'none'; }
+  function saveKeyModal() {
+    const u = document.getElementById('keyUser').value.trim();
+    const k = document.getElementById('keySecret').value.trim();
+    if (!u || !k) { toast('ユーザー名と送信キーを入力してください'); return; }
+    Store.set(SHOT.USER_NAME_STORAGE_NAME, u);
+    Store.set(SHOT.SECRET_KEY_STORAGE_NAME, k);
+    const resume = shotAfterKey;
+    closeKeyModal();
+    refreshShotUser();
+    if (resume) sendShot();
   }
 
   window.onload = initMap;
