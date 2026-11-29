@@ -336,6 +336,40 @@ nav.bnav{display:none}
   .shot{max-width:none;border-radius:var(--r-l) var(--r-l) 0 0}
   .shot .mbody{padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
 }
+
+/* ===== v2：モーダルの高さを実表示域（dvh）に合わせる =====
+   iOS Safari では vh がツールバーの裏まで含むため、90vh のシートは上下が見切れる。
+   dvh（動的ビューポート）を使い、見出しは固定・本文だけをスクロールさせる。 */
+.ov{inset:auto;top:0;left:0;width:100%;height:100vh;height:100dvh}
+.mcard{display:flex;flex-direction:column;overflow:hidden;max-height:88vh;max-height:88dvh}
+.mcard > .mhead{position:static;flex:0 0 auto}
+.mcard > .mbody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#lightbox .lb{max-height:100%;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#lightboxImg{max-height:calc(100vh - 210px);max-height:calc(100dvh - 210px)}
+@media (max-width:767px){
+  #galleryModal .mcard,.shot{max-height:calc(100vh - 16px);max-height:calc(100dvh - 12px - env(safe-area-inset-top))}
+  #galleryModal .mhead{padding:10px 14px}
+  #galleryModal .mhead h2{font-size:18px}
+  #galleryModal .mhead .eyebrow{display:none}
+  #galleryModal .mhead .x{height:34px;padding:0 14px;font-size:12px}
+  #galleryModal .mbody{padding:2px 12px calc(14px + env(safe-area-inset-bottom))}
+  #galleryModal .dsec-h{margin-bottom:8px;padding:8px 0 4px}
+  #galleryModal section.dsec{padding:2px 0 12px}
+  /* 縦画面で一度に多く見られるよう、圃場ギャラリーは3列・コンパクト表示 */
+  #galleryModal .mbody .grid{grid-template-columns:repeat(3,1fr);gap:8px}
+  #galleryModal .card{border-radius:10px}
+  #galleryModal .card .info{padding:5px 7px 7px}
+  #galleryModal .card .fn{font-size:11px;line-height:1.3}
+  #galleryModal .card .meta{font-size:10px;margin-top:1px}
+  #galleryModal .dbadge{top:5px;left:5px;font-size:9.5px;padding:1px 6px}
+  #galleryModal .dsec-h .d{font-size:15px}
+  #lightbox{padding:8px}
+  #lightboxImg{max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .lb-cap{margin-top:10px}
+  .lb-cap .f{font-size:15px}
+  .lb-nav{margin-top:10px}
+  .lb-nav .btn{height:38px}
+}
 </style>
 </head>
 <body>
