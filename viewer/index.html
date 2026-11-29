@@ -520,6 +520,8 @@ nav.bnav{display:none}
       metricKey = b.dataset.key;
       renderMetricChips();
       updateMarkers(false);
+      // スマホのボトムシートは項目を選んだら閉じる
+      if (document.body.classList.contains('sheet-open')) toggleSheet(false);
     }));
   }
 
