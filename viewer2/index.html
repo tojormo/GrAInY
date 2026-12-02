@@ -565,17 +565,15 @@ nav.bnav{display:none}
     return [Math.min(...vals), Math.max(...vals)];
   }
   function fmtMetric(v, def) { return v == null ? '—' : Number(v).toFixed(def.digits); }
-  // 色の位置（0〜1）：数値の2乗でグラデーションをかけ、大きい値ほど色の変化を強調する
-  // （表示する数値は元の値のまま）
-  const sq = v => v * v;
+  // 色の位置（0〜1）：最小〜最大の範囲で数値に比例（1乗・線形）してグラデーションをかける
   function metricT(v, def) {
     const [lo, hi] = metricDomain(def);
-    return hi === lo ? 0.5 : (sq(v) - sq(lo)) / (sq(hi) - sq(lo));
+    return hi === lo ? 0.5 : (v - lo) / (hi - lo);
   }
   // 色の位置 t に対応する元の数値（凡例の目盛り用）
   function metricValueAt(t, def) {
     const [lo, hi] = metricDomain(def);
-    return Math.sqrt(sq(lo) + t * (sq(hi) - sq(lo)));
+    return lo + t * (hi - lo);
   }
   // 選択中の表示データでの圃場の色
   function fieldColor(f) {
