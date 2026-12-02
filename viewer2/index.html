@@ -121,8 +121,18 @@ header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padd
 .lg-title small{font-weight:500;color:var(--mute);margin-left:6px;font-size:11px}
 .lg-bar{height:10px;border-radius:999px}
 .lg-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);font-feature-settings:"tnum";font-weight:700}
-.lg-na{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:11px}
-.lg-na .legend-dot{background:#fff;box-shadow:0 0 0 2px #8a97ab}
+.lg-scale.ticks{position:relative;display:block;height:14px}
+.lg-scale.ticks span{position:absolute;top:0;transform:translateX(-50%)}
+.lg-scale.ticks span:first-child{transform:none}
+.lg-scale.ticks span:last-child{transform:translateX(-100%)}
+.lg-na{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:11px;border:0;background:none;padding:2px 0;font-family:inherit;cursor:pointer;text-align:left}
+.lg-na .sw{position:relative;margin-left:auto;width:26px;height:15px;border-radius:999px;background:var(--line2);transition:background .2s;flex:0 0 auto}
+.lg-na .sw::after{content:"";position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
+.lg-na.on .sw{background:var(--ink)}
+.lg-na.on .sw::after{transform:translateX(11px)}
+.lg-na .sw-l{min-width:3em;font-weight:700;color:var(--ink2)}
+.lg-na:not(.on){opacity:.8}
+.lg-na .legend-dot{background:#fff;box-shadow:0 0 0 2px #8a97ab;opacity:.45}
 
 /* ポップアップ */
 .leaflet-popup-content-wrapper{border-radius:var(--r-l);box-shadow:var(--sh-3);padding:0}
@@ -534,21 +544,24 @@ nav.bnav{display:none}
 
   // 表示データ（photo_field_joined.json にジョインした数値）
   // stops: 値の小さい側 → 大きい側の色。domain: 固定範囲（null ならデータの最小〜最大）
+  // gamma: 色の割り当ての強さ（省略時 1 = 値に比例）。2 なら上側（大きい値）ほど色の変化が大きい
   const METRICS = [
     { key: '', label: '品種' },
     { key: '倒伏度Claude', label: '倒伏度 Claude', unit: '0–5', domain: [0, 5], digits: 0,
       stops: ['#d3d7de', '#e8968a', '#c62828'], note: '大きいほど倒伏' },
     { key: '倒伏度GPT', label: '倒伏度 GPT', unit: '0–5', domain: [0, 5], digits: 0,
       stops: ['#d3d7de', '#e8968a', '#c62828'], note: '大きいほど倒伏' },
-    { key: 'SPAD', label: 'SPAD', unit: '', domain: null, digits: 1,
-      stops: ['#d3d7de', '#8fc38a', '#1b6b34'], note: '大きいほど葉色が濃い' },
+    // SPAD は高い側の差が小さく見えるため gamma: 2 で上側の色の変化を大きくする（色相も緑→青緑と変える）
+    { key: 'SPAD', label: 'SPAD', unit: '', domain: null, digits: 1, gamma: 2,
+      stops: ['#ece6cc', '#c9de8c', '#72c060', '#1f8f6a', '#0b4f6c'], note: '大きいほど葉色が濃い' },
     { key: '10a当たり収量kg(生籾)', label: '収量', unit: 'kg/10a（生籾）', domain: null, digits: 0,
-      stops: ['#fff3c4', '#f4a259', '#8c2d04'], note: '' }
+      stops: ['#d3d7de', '#f4a259', '#8c2d04'], note: '' }
   ];
   const NA_COLOR = '#ffffff';
   const NA_STROKE = '#8a97ab';  // データなし（白）は灰色の縁取りで区別
   const strokeFor = f => { const d = metricDef(); return d.key && f.metrics[d.key] == null ? NA_STROKE : '#ffffff'; };
   let metricKey = '';
+  let hideNA = false;   // true: 選択中の表示データがない圃場を地図から隠す
   const metricDef = () => METRICS.find(m => m.key === metricKey) || METRICS[0];
 
   function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
@@ -565,15 +578,19 @@ nav.bnav{display:none}
     return [Math.min(...vals), Math.max(...vals)];
   }
   function fmtMetric(v, def) { return v == null ? '—' : Number(v).toFixed(def.digits); }
-  // 色の位置（0〜1）：最小〜最大の範囲で数値に比例（1乗・線形）してグラデーションをかける
+  // 色の位置（0〜1）：最小〜最大で正規化した値 t を gamma 乗する
+  //   gamma = 1 … 値に比例（線形）
+  //   gamma = 2 … 下側は色の変化が小さく、上側ほど色の変化が大きい
   function metricT(v, def) {
     const [lo, hi] = metricDomain(def);
-    return hi === lo ? 0.5 : (v - lo) / (hi - lo);
+    if (hi === lo) return 0.5;
+    const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+    return Math.pow(t, def.gamma || 1);
   }
   // 色の位置 t に対応する元の数値（凡例の目盛り用）
   function metricValueAt(t, def) {
     const [lo, hi] = metricDomain(def);
-    return lo + t * (hi - lo);
+    return lo + Math.pow(t, 1 / (def.gamma || 1)) * (hi - lo);
   }
   // 選択中の表示データでの圃場の色
   function fieldColor(f) {
@@ -740,9 +757,11 @@ nav.bnav{display:none}
   // 重なるラベルは間引く（撮影日フィルタに該当する圃場を優先）。ズームインすると全て表示される
   function declutterLabels() {
     const items = Object.values(fieldsMap).map(f => {
-      const tt = markers[f.key] && markers[f.key].getTooltip();
+      if (!markers[f.key] || !map.hasLayer(markers[f.key])) return null;
+      const tt = markers[f.key].getTooltip();
       const el = tt && tt.getElement();
-      return el ? { el, active: visiblePhotos(f).length > 0 } : null;
+      const na = !!metricDef().key && f.metrics[metricDef().key] == null;
+      return el ? { el, active: visiblePhotos(f).length > 0 && !na } : null;
     }).filter(Boolean);
     items.sort((a, b) => b.active - a.active);
     const rects = items.map(it => it.el.getBoundingClientRect());
@@ -875,8 +894,17 @@ nav.bnav{display:none}
     Object.values(fieldsMap).forEach(f => {
       const m = markers[f.key];
       if (!m) return;
+      // データなしを非表示にする設定のときは、値のない圃場のピンとラベルを地図から外す
+      const isNA = !!metricDef().key && f.metrics[metricDef().key] == null;
+      if (hideNA && isNA) { if (map.hasLayer(m)) { m.closePopup(); map.removeLayer(m); } return; }
+      if (!map.hasLayer(m)) m.addTo(map);
       const n = visiblePhotos(f).length;
-      if (n > 0) {
+      if (n > 0 && isNA) {
+        // 選択中の表示データがない圃場は、アイコン・圃場名とも薄く表示
+        m.setStyle({ radius: 7, color: NA_STROKE, weight: 2, fillColor: NA_COLOR, fillOpacity: 0.35, opacity: 0.4 });
+        pts.push([f.lat, f.lng]);
+        activeVarieties.add(f.variety || '未設定');
+      } else if (n > 0) {
         m.setStyle({ radius: 8, color: strokeFor(f), weight: 2, fillColor: fieldColor(f), fillOpacity: 0.95, opacity: 1 });
         m.bringToFront();
         pts.push([f.lat, f.lng]);
@@ -891,9 +919,10 @@ nav.bnav{display:none}
         const def = metricDef();
         const nm = String(f.name).normalize('NFKC');
         tt.setContent(def.key ? `${nm}｜${fmtMetric(f.metrics[def.key], def)}` : nm);
-        tt.options.className = 'flabel' + (n > 0 ? '' : ' dim');
+        const dim = n === 0 || isNA;
+        tt.options.className = 'flabel' + (dim ? ' dim' : '');
         const el = tt.getElement();
-        if (el) el.classList.toggle('dim', n === 0);
+        if (el) el.classList.toggle('dim', dim);
       }
     });
     buildLegend(activeVarieties);
@@ -965,8 +994,14 @@ nav.bnav{display:none}
       legend.innerHTML =
         `<div class="lg-title">${esc(def.label)}${def.unit ? `<small>${esc(def.unit)}</small>` : ''}${def.note ? `<small>${esc(def.note)}</small>` : ''}</div>` +
         `<div class="lg-bar" style="background:linear-gradient(to right,${def.stops.join(',')})"></div>` +
-        `<div class="lg-scale"><span>${fmtMetric(lo, def)}</span><span>${fmtMetric(mid, { digits: def.domain ? 1 : def.digits })}</span><span>${fmtMetric(hi, def)}</span></div>` +
-        (na ? `<div class="lg-na"><span class="legend-dot"></span>データなし（${na}圃場）</div>` : '');
+        ((def.gamma || 1) !== 1
+          // 色の割り当てが非線形のときは目盛りを5つ出し、色と数値の対応をわかりやすくする
+          ? `<div class="lg-scale ticks">${[0, .25, .5, .75, 1].map(t => `<span style="left:${t * 100}%">${fmtMetric(metricValueAt(t, def), def)}</span>`).join('')}</div>`
+          : `<div class="lg-scale"><span>${fmtMetric(lo, def)}</span><span>${fmtMetric(mid, { digits: def.domain ? 1 : def.digits })}</span><span>${fmtMetric(hi, def)}</span></div>`) +
+        (na ? `<button type="button" class="lg-na${hideNA ? '' : ' on'}" id="naToggle" aria-pressed="${!hideNA}" title="データなしの圃場の表示を切り替え">` +
+              `<span class="legend-dot"></span>データなし（${na}圃場）<span class="sw" aria-hidden="true"></span><span class="sw-l">${hideNA ? '非表示' : '表示'}</span></button>` : '');
+      const nt = document.getElementById('naToggle');
+      if (nt) nt.addEventListener('click', () => { hideNA = !hideNA; updateMarkers(false); });
       return;
     }
     legend.innerHTML = Object.keys(varietyColors).map(v =>
