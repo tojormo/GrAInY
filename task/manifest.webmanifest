@@ -1,0 +1,13 @@
+{
+  "name": "GrAInY 作業記録",
+  "short_name": "作業記録",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6fa",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "GrAInY_logo.png", "sizes": "any", "type": "image/png" }
+  ]
+}

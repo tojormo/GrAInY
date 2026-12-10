@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>作業記録 | GrAInY</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="作業記録">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="GrAInY_logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* =============================================================
+   GrAInY 稲作作業記録 — 記録UI
+   デザインは viewer2（圃場データViewer v2）を踏襲：
+     ヘッダー / 地図 / 下部固定ナビ、操作は下からのシート、
+     配色は紺＋ニュートラル、角丸のピル型ボタンと影つきカード。
+   viewer2 との違いは大きさだけ：雨天・手袋でも親指で押せるよう、
+   タップ領域 64px 以上・主ボタン 72px・間隔 12px 以上、文字は 17px 以上にしている。
+   ============================================================= */
+:root{
+  --ink:#0b2a5b; --ink2:#34507e; --text:#1b2433; --mute:#6b7a90; --mute2:#97a3b6;
+  --line:#e3e8f0; --line2:#cfd8e6; --bg:#f4f6fa; --paper:#ffffff; --tint:#eef3fa;
+  --lv1:#1e4fa3; --lv3:#b3cdf0; --accent:#e4002b;
+  --r-s:8px; --r:12px; --r-l:18px;
+  --sh-1:0 1px 2px rgba(16,34,66,.06),0 1px 3px rgba(16,34,66,.08);
+  --sh-2:0 4px 14px rgba(16,34,66,.10);
+  --sh-3:0 18px 48px rgba(16,34,66,.22);
+  --font:"Inter","Noto Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;
+  --hd-h:56px; --nav-h:64px; --gap:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:var(--font);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+  font-size:17px;line-height:1.5;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button,input{font-family:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+svg.i{width:20px;height:20px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+:focus-visible{outline:2px solid var(--lv1);outline-offset:2px}
+
+/* ===== ヘッダー（表示のみ） ===== */
+header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;display:flex;align-items:center;gap:12px;background:var(--paper);border-bottom:1px solid var(--line);z-index:700}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:0 0 auto}
+.brand img{height:22px;width:auto;display:block}
+.brand .sep{width:1px;height:26px;background:var(--line)}
+.brand .ttl{font-size:15px;font-weight:800;line-height:1.2;white-space:nowrap;color:var(--ink)}
+.brand .ttl small{display:block;font-size:10px;font-weight:600;color:var(--mute);letter-spacing:.14em}
+.hd .sp{flex:1 1 auto}
+.who{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:13px;font-weight:700;color:var(--ink2);max-width:9em;white-space:nowrap;overflow:hidden}
+.who svg.i{width:16px;height:16px}
+.who span{overflow:hidden;text-overflow:ellipsis}
+#queueBadge{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;font-feature-settings:"tnum"}
+#queueBadge b{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);font-size:12px;font-weight:800;line-height:20px;text-align:center}
+
+/* ===== 地図 ===== */
+.views{flex:1 1 auto;position:relative;min-height:0}
+#map{position:absolute;inset:0;z-index:0;background:#dfe5ee}
+.leaflet-container{font-family:var(--font)}
+.leaflet-bar,.leaflet-control-layers{border:0!important;border-radius:var(--r)!important;box-shadow:var(--sh-2)!important;overflow:hidden}
+.leaflet-bar a{width:48px!important;height:48px!important;line-height:48px!important;font-size:24px!important;color:var(--ink)!important;border-bottom-color:var(--line)!important}
+.leaflet-control-layers-toggle{width:48px!important;height:48px!important}
+.leaflet-control-attribution{border-radius:var(--r-s) 0 0 0;font-size:10px}
+.leaflet-bottom.leaflet-right{margin-bottom:18px}
+.leaflet-tooltip.flabel{background:rgba(255,255,255,.95);border:0;border-radius:999px;box-shadow:0 1px 4px rgba(16,34,66,.28);color:var(--ink);font-family:var(--font);font-size:12px;font-weight:700;line-height:1.2;padding:2px 8px;white-space:nowrap;font-feature-settings:"tnum"}
+.leaflet-tooltip.flabel::before{display:none}
+.leaflet-tooltip.flabel.sel{background:var(--ink);color:#fff;font-size:14px;font-weight:800;padding:3px 10px;box-shadow:0 2px 6px rgba(11,42,91,.35);z-index:1}
+.hide-labels .leaflet-tooltip.flabel:not(.sel){display:none}
+.lblctl button{position:relative;display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border:0;background:var(--paper);font-size:13px;font-weight:700;color:var(--ink)}
+.lblctl button::before{content:"";width:30px;height:18px;border-radius:999px;background:var(--line2);transition:background .2s}
+.lblctl button::after{content:"";position:absolute;left:16px;top:17px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
+.lblctl button.on::before{background:var(--ink)}
+.lblctl button.on::after{transform:translateX(12px)}
+.locctl button{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border:0;background:var(--paper);color:var(--ink)}
+.locctl button svg.i{width:24px;height:24px}
+.locctl button.on{color:#1a73e8}
+.me-dot{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(26,115,232,.4),0 2px 6px rgba(0,0,0,.3)}
+.me-dot::after{content:"";position:absolute;inset:-9px;border-radius:50%;background:rgba(26,115,232,.25);animation:mepulse 1.8s ease-out infinite}
+@keyframes mepulse{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
+#legend{position:absolute;left:10px;bottom:30px;z-index:400;max-width:calc(100% - 80px);display:flex;flex-wrap:wrap;gap:6px 14px;background:rgba(255,255,255,.96);padding:8px 12px;border-radius:var(--r);box-shadow:var(--sh-2);font-size:12px;pointer-events:none}
+#legend:empty{display:none}
+.legend-item{display:flex;align-items:center;gap:6px;color:var(--text);font-weight:600}
+.legend-dot{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line2);flex-shrink:0}
+
+/* ===== 選択中の圃場（地図の下に常に出るシート） ===== */
+#selbar{flex:0 0 auto;position:relative;z-index:650;margin-top:-18px;padding:18px 16px 14px;background:var(--paper);border-radius:var(--r-l) var(--r-l) 0 0;box-shadow:0 -8px 30px rgba(16,34,66,.18);display:flex;flex-direction:column;gap:var(--gap)}
+#selbar::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:999px;background:var(--line2)}
+.sel-h{display:flex;align-items:center;gap:10px;min-height:44px}
+.sel-h .pinico{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--ink);display:grid;place-items:center}
+.sel-h .pinico svg.i{width:22px;height:22px}
+.sel-h .txt{min-width:0;flex:1 1 auto}
+.sel-h .t{font-size:22px;font-weight:800;line-height:1.2;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-feature-settings:"tnum"}
+.sel-h .hint{font-size:17px;font-weight:700;color:var(--ink2)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--tint);color:var(--ink);font-feature-settings:"tnum";white-space:nowrap}
+.pill.warn{background:var(--accent);color:#fff}
+.pill.off{background:var(--bg);color:var(--mute)}
+
+/* ===== ボタン（viewer2 のピル型を大きくしたもの） ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:72px;padding:0 22px;border:1px solid var(--ink);border-radius:999px;background:var(--ink);color:#fff;font-size:20px;font-weight:800;transition:background .15s,transform .05s,box-shadow .15s;box-shadow:0 2px 6px rgba(11,42,91,.22);flex:1 1 0;white-space:nowrap}
+.btn svg.i{width:22px;height:22px}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{background:var(--line2);border-color:var(--line2);color:#fff;box-shadow:none}
+.btn.ghost{background:var(--paper);color:var(--ink);border-color:var(--line2);box-shadow:none}
+.btn.cam{background:var(--paper);color:var(--ink);border-color:var(--ink);box-shadow:none}
+.btn.danger{background:var(--paper);color:var(--accent);border-color:var(--accent);box-shadow:none}
+.btn.side{flex:0 0 112px;padding:0;gap:4px}
+.acts{display:flex;gap:var(--gap)}
+
+/* ===== 下部固定ナビ ===== */
+nav.bnav{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,1fr);height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--paper);border-top:1px solid var(--line);z-index:700}
+.bnav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;font-size:11px;font-weight:700;color:var(--mute);padding:0}
+.bnav button svg.i{width:24px;height:24px}
+.bnav button.on{color:var(--ink)}
+.bnav button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--ink)}
+
+/* ===== シート（viewer2 のモーダルと同じ作り：見出し固定・本文だけスクロール） ===== */
+.ov{display:flex;visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s .28s;position:fixed;top:0;left:0;width:100%;height:100vh;height:100dvh;background:rgba(16,28,52,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:9000;justify-content:center;align-items:flex-end}
+.ov.open{visibility:visible;opacity:1;transition:opacity .2s}
+.ov .mcard{transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.ov.open .mcard{transform:none}
+.mcard{background:var(--bg);width:100%;max-width:520px;height:calc(100vh - 12px);height:calc(100dvh - 12px - env(safe-area-inset-top));border-radius:var(--r-l) var(--r-l) 0 0;box-shadow:var(--sh-3);display:flex;flex-direction:column;overflow:hidden}
+.mhead{flex:0 0 auto;position:relative;background:var(--paper);padding:18px 16px 12px;border-bottom:1px solid var(--line)}
+.mhead::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:999px;background:var(--line2)}
+.mhead h2{margin:2px 0 0;font-size:22px;font-weight:800;line-height:1.2;color:var(--ink)}
+.mhead .sub{font-size:14px;font-weight:600;color:var(--ink2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-feature-settings:"tnum"}
+.steps{position:absolute;right:16px;top:24px;display:flex;gap:5px}
+.steps i{width:18px;height:5px;border-radius:999px;background:var(--line2)}
+.steps i.on{background:var(--ink)}
+.mbody{flex:1 1 auto;min-height:0;padding:14px 16px;display:flex;flex-direction:column;gap:var(--gap);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.mfoot{flex:0 0 auto;background:var(--paper);border-top:1px solid var(--line);padding:var(--gap) 16px calc(var(--gap) + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--gap)}
+.panel{display:none;flex:1 1 auto;min-height:0;flex-direction:column}
+.panel.on{display:flex;animation:pin .22s ease}
+.mcard.back .panel.on{animation-name:pback}
+@keyframes pin{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes pback{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+
+/* 工程：viewer2 のカードを 2 列で */
+#stageGrid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);grid-auto-rows:minmax(76px,1fr)}
+.scard{position:relative;border:0;border-radius:var(--r);background:var(--paper);box-shadow:var(--sh-1);padding:10px 14px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+.scard .no{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--mute);font-feature-settings:"tnum"}
+.scard .nm{font-size:20px;font-weight:800;line-height:1.25;color:var(--ink)}
+.scard .un{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--ink2)}
+.scard .un svg.i{width:15px;height:15px}
+.scard .tg{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--ink)}
+.scard .tg svg.i{width:12px;height:12px;stroke-width:2.6}
+.scard.next .tg{background:rgba(255,255,255,.16);color:#fff}
+.scard.next{background:var(--ink);box-shadow:0 2px 6px rgba(11,42,91,.25)}
+.scard.next .nm{color:#fff}
+.scard.next .no,.scard.next .un{color:var(--lv3)}
+.scard:active{transform:translateY(1px)}
+
+/* 撮影 */
+.card{background:var(--paper);border-radius:var(--r);box-shadow:var(--sh-1)}
+.guide{display:flex;gap:12px;padding:14px;align-items:flex-start}
+.guide .ico{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--ink);display:grid;place-items:center}
+.guide .ico svg.i{width:22px;height:22px}
+.guide p{margin:2px 0 0;font-size:18px;font-weight:700;line-height:1.45;color:var(--ink)}
+#thumbs{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.thumb{position:relative;min-height:0;border:0;padding:0;border-radius:var(--r);box-shadow:var(--sh-1);background:var(--tint) center/cover no-repeat;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--ink2);font-size:13px;font-weight:700}
+.thumb > svg.i{width:32px;height:32px;color:var(--mute2)}
+.thumb.has > svg.i,.thumb.has .tap{display:none}
+.thumb .re{display:none;position:absolute;right:8px;bottom:8px;align-items:center;gap:4px;background:rgba(255,255,255,.95);color:var(--ink);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;box-shadow:var(--sh-1)}
+.thumb .re svg.i{width:14px;height:14px}
+.thumb.has .re{display:inline-flex}
+.thumb:disabled{opacity:.55}
+.thumb:active:not(:disabled){transform:translateY(1px)}
+.hintline{font-size:14px;font-weight:600;color:var(--ink2);text-align:center}
+.dbadge{position:absolute;top:8px;left:8px;background:rgba(11,42,91,.82);color:#fff;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;font-feature-settings:"tnum";pointer-events:none}
+.thumb:not(.has) .dbadge{background:var(--paper);color:var(--ink2);box-shadow:var(--sh-1)}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* 数値 */
+.valcard{flex:1 1 auto;min-height:0;border-radius:var(--r-l);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px}
+#valNum{font-size:76px;font-weight:800;color:var(--ink);line-height:1;font-feature-settings:"tnum"}
+#valUnit{font-size:17px;font-weight:700;color:var(--ink2)}
+.chips{flex:0 0 auto;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:1 0 auto;min-width:64px;height:64px;padding:0 16px;border:1px solid var(--line2);border-radius:999px;background:var(--paper);color:var(--ink2);font-size:19px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-feature-settings:"tnum"}
+.chip .w{font-size:12px;font-weight:600;color:var(--mute)}
+.chip.on{border-color:var(--ink);background:var(--ink);color:#fff;box-shadow:0 2px 6px rgba(11,42,91,.25)}
+.chip.on .w{color:var(--lv3)}
+.pm{flex:1 1 0;height:88px;border:0;border-radius:var(--r-l);background:var(--bg);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);display:grid;place-items:center}
+.pm svg.i{width:36px;height:36px;stroke-width:2.4}
+.pm:active{background:var(--tint)}
+
+/* 確認（viewer2 の「写真を送信」と同じ並び：写真 → 明細 → ボタン） */
+#prev{flex:1 1 auto;min-height:60px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--gap)}
+#prev div{border-radius:var(--r);background:#000 center/contain no-repeat;min-height:0}
+dl.sum{flex:0 0 auto;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;padding:14px 16px;background:var(--paper);border-radius:var(--r);box-shadow:var(--sh-1)}
+dl.sum dt{color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap;align-self:center}
+dl.sum dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);word-break:break-all;font-feature-settings:"tnum"}
+
+/* 自分の記録 */
+.rcard{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;min-height:88px}
+.rcard .info{flex:1 1 auto;min-width:0}
+.rcard .fn{font-size:19px;font-weight:800;line-height:1.3;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-feature-settings:"tnum"}
+.rcard .meta{font-size:14px;font-weight:600;color:var(--ink2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-feature-settings:"tnum"}
+.rcard .btn{flex:0 0 96px;min-height:64px;font-size:17px;padding:0}
+.rcard.off .fn,.rcard.off .meta{color:var(--mute);text-decoration:line-through}
+.empty{color:var(--ink2);font-size:15px;font-weight:600;padding:40px 16px;text-align:center;background:var(--paper);border-radius:var(--r)}
+
+/* ログイン（viewer2 の「記録者・送信キー」と同じ作り） */
+.fm{display:flex;flex-direction:column;gap:14px}
+.fm label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:var(--ink2)}
+.fm input{height:64px;padding:0 16px;border:1px solid var(--line2);border-radius:var(--r-s);font-size:20px;font-weight:600;background:var(--paper);user-select:text;-webkit-user-select:text}
+.fm input:focus{outline:0;border-color:var(--lv1);box-shadow:0 0 0 3px rgba(30,79,163,.14)}
+.fm .chk{flex-direction:row;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:600;color:var(--ink2)}
+.fm .chk input{width:24px;height:24px;padding:0;accent-color:var(--ink);flex:0 0 auto}
+.fm input.err{border-color:var(--accent);box-shadow:0 0 0 3px rgba(228,0,43,.12)}
+.fm .note{font-size:13px;font-weight:500;color:var(--mute);line-height:1.6}
+.st{font-size:15px;text-align:center;color:var(--accent);font-weight:700;min-height:1.4em}
+
+/* 送信結果（画面全体で知らせる） */
+#done{position:fixed;inset:0;z-index:9600;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff;background:var(--ink)}
+#done.open{display:flex;animation:dfade .18s ease}
+#done.open .ring{animation:dpop .4s cubic-bezier(.2,1.5,.4,1)}
+@keyframes dfade{from{opacity:0}to{opacity:1}}
+@keyframes dpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+#done.hold{background:var(--ink2)} #done.ng{background:var(--accent)}
+#done .ring{width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center}
+#done .ring svg.i{width:56px;height:56px;stroke-width:2.4}
+#done .big{font-size:34px;font-weight:800;line-height:1.25}
+#done .msg{display:inline-block;background:rgba(255,255,255,.14);font-size:16px;font-weight:700;padding:6px 16px;border-radius:999px;font-feature-settings:"tnum"}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* トースト */
+#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 150px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:9500;background:var(--text);color:#fff;font-size:15px;font-weight:600;padding:12px 20px;border-radius:999px;box-shadow:var(--sh-2);transition:opacity .2s,transform .2s;width:max-content;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<header class="hd">
+  <div class="brand">
+    <img src="GrAInY_logo.png" alt="GrAInY">
+    <span class="sep"></span>
+    <div class="ttl"><small>WORK LOG</small>作業記録</div>
+  </div>
+  <span class="sp"></span>
+  <span id="queueBadge" hidden>未送信<b id="queueN">0</b></span>
+  <span class="who" id="who" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/></svg><span id="whoName"></span></span>
+</header>
+
+<main class="views">
+  <div id="map"></div>
+  <div id="legend"></div>
+</main>
+
+<!-- 選択中の圃場 -->
+<div id="selbar">
+  <div class="sel-h">
+    <div class="pinico"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></div>
+    <div class="txt">
+      <div class="eyebrow" id="selEyebrow">Field</div>
+      <div class="hint" id="selHint">圃場のピンをタップ</div>
+      <div class="t" id="selName" hidden></div>
+    </div>
+    <span class="pill" id="selCount" hidden></span>
+  </div>
+  <div class="acts" id="selActs" hidden>
+    <button type="button" class="btn ghost side" id="clearBtn">解除</button>
+    <button type="button" class="btn" id="fieldNext">工程を選ぶ<svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+</div>
+
+<nav class="bnav" aria-label="メインメニュー">
+  <button type="button" class="on" id="navMap"><svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>記録</button>
+  <button type="button" id="navMine"><svg class="i" viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h12"/><circle cx="4" cy="7" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="17" r="1"/></svg>自分の記録</button>
+  <button type="button" id="navFit"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>全体表示</button>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- 記録の流れ：工程 → 写真 → 数値 → 確認 -->
+<input type="file" id="cam" accept="image/*" capture="environment">
+<div id="flow" class="ov">
+  <div class="mcard">
+    <div class="mhead">
+      <div class="eyebrow" id="flowEyebrow">Stage</div>
+      <h2 id="flowTitle">工程を選ぶ</h2>
+      <div class="sub" id="flowSub"></div>
+      <div class="steps" id="flowSteps"></div>
+    </div>
+
+    <div class="panel" id="p-stage">
+      <div class="mbody"><div id="stageGrid"></div></div>
+      <div class="mfoot"><div class="acts"><button type="button" class="btn ghost" data-close><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>地図に戻る</button></div></div>
+    </div>
+
+    <div class="panel" id="p-photo">
+      <div class="mbody">
+        <div class="card guide">
+          <div class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 015.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg></div>
+          <div><div class="eyebrow">撮影ガイド</div><p id="guide"></p></div>
+        </div>
+        <div id="thumbs">
+          <button type="button" class="thumb" id="th0"><span class="dbadge">1枚目</span><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/></svg><span class="tap">タップで撮影</span><span class="re"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0113.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 01-13.7 5.7L4 16M4 20v-4h4"/></svg>撮り直す</span></button>
+          <button type="button" class="thumb" id="th1"><span class="dbadge">2枚目・任意</span><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/></svg><span class="tap">タップで撮影</span><span class="re"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0113.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 01-13.7 5.7L4 16M4 20v-4h4"/></svg>撮り直す</span></button>
+        </div>
+      </div>
+      <div class="mfoot">
+        <div class="hintline" id="photoHint">写真を1枚撮ると、次へ進めます</div>
+        <button type="button" class="btn" id="shotBtn"><svg class="i" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 015.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg><span id="shotLbl">撮影する</span></button>
+        <div class="acts">
+          <button type="button" class="btn ghost side" data-go="stage"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>戻る</button>
+          <button type="button" class="btn" id="photoNext" disabled>次へ<svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-value">
+      <div class="mbody">
+        <div class="card valcard"><div id="valNum">—</div><div id="valUnit"></div></div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="mfoot">
+        <div class="acts">
+          <button type="button" class="pm" id="minus" aria-label="減らす"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button type="button" class="pm" id="plus" aria-label="増やす"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        </div>
+        <div class="acts">
+          <button type="button" class="btn ghost side" data-go="photo"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>戻る</button>
+          <button type="button" class="btn" id="valNext">次へ<svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-confirm">
+      <div class="mbody">
+        <div id="prev"></div>
+        <dl class="sum" id="summary"></dl>
+      </div>
+      <div class="mfoot">
+        <div class="acts">
+          <button type="button" class="btn ghost side" id="confirmBack"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>戻る</button>
+          <button type="button" class="btn" id="sendBtn"><svg class="i" viewBox="0 0 24 24"><path d="M4 12l16-7-6 16-3-6.5z"/></svg>送信</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 自分の記録（直近24時間・取消） -->
+<div id="mine" class="ov">
+  <div class="mcard">
+    <div class="mhead">
+      <div class="eyebrow">My Records</div>
+      <h2>自分の記録</h2>
+      <div class="sub">直近24時間。取り消せるのは自分の記録だけです</div>
+    </div>
+    <div class="mbody" id="mineList"></div>
+    <div class="mfoot">
+      <div class="acts">
+        <button type="button" class="btn ghost" data-close>閉じる</button>
+        <button type="button" class="btn danger side" id="logoutBtn" style="flex-basis:150px">ログアウト</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ログイン（初回のみ） -->
+<div id="login" class="ov">
+  <div class="mcard" style="height:auto">
+    <div class="mhead">
+      <div class="eyebrow">Recorder</div>
+      <h2>ログイン</h2>
+    </div>
+    <div class="mbody">
+      <div class="fm">
+        <label>ID<input id="loginId" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
+        <label>パスワード<input id="loginPw" type="password" autocomplete="current-password" enterkeyhint="go"></label>
+        <label class="chk"><input type="checkbox" id="showPw">パスワードを表示する</label>
+        <div class="note">管理者から受け取った ID とパスワードを入れてください。この端末に保存され、次回から入力不要です。</div>
+      </div>
+      <div class="st" id="loginErr"></div>
+    </div>
+    <div class="mfoot"><button type="button" class="btn" id="loginBtn">ログイン</button></div>
+  </div>
+</div>
+
+<!-- 送信結果 -->
+<div id="done">
+  <div class="ring" id="doneIcon"></div>
+  <div class="big" id="doneBig"></div>
+  <div class="msg" id="doneMsg"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+/* ===== 設定 ===== */
+const CONFIG = {
+  // GAS をウェブアプリとしてデプロイしたときの URL（…/exec）を入れる
+  GAS_URL: '',
+  DEFAULT_LAT: 34.895, DEFAULT_LNG: 135.054,
+  PHOTO_MAX: 1280,      // 送信前に長辺をこの px に縮める
+  PHOTO_QUALITY: 0.75,
+  DENSE_PX: 40          // この距離内に別のピンがあれば、選ばずに拡大する
+};
+const DEMO = new URLSearchParams(location.search).has('demo'); // ?demo で GAS なしの動作確認
+// 品種の色は viewer2 と同じ並び
+const COLOR_PALETTE = ['#1e4fa3', '#6fa8e8', '#0b2a5b', '#9cc3f0', '#3a78c9', '#c9ddf6', '#14386f', '#4f8fd8'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = s => String(s).normalize('NFKC');   // 圃場名の全角数字は表示だけ半角にする（viewer2 と同じ）
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('task.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('task.' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem('task.' + k); } catch (e) {} }
+};
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+const S = {
+  token: store.get('token', null), user: store.get('user', null),
+  master: store.get('master', null), progress: store.get('progress', {}),
+  sel: [], stage: null, photos: [], value: null, pos: null
+};
+
+/* ===== シートの開閉・通知 ===== */
+function openOv(id) { $(id).classList.add('open'); }
+function closeOv(id) { $(id).classList.remove('open'); if (map) setTimeout(() => map.invalidateSize(), 0); }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { closeOv(b.closest('.ov').id); setNav('navMap'); }));
+function setNav(id) { document.querySelectorAll('.bnav button').forEach(b => b.classList.toggle('on', b.id === id)); }
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ===== 未送信の一時保存（IndexedDB） ===== */
+const queue = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      if (this.db) return res(this.db);
+      const r = indexedDB.open('task', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('queue', { keyPath: 'id' });
+      r.onsuccess = () => { this.db = r.result; res(this.db); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async run(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('queue', mode); const rq = fn(tx.objectStore('queue'));
+      tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => rej(tx.error);
+    });
+  },
+  put(item) { return this.run('readwrite', s => s.put(item)); },
+  del(id) { return this.run('readwrite', s => s.delete(id)); },
+  all() { return this.run('readonly', s => s.getAll()); }
+};
+async function updateBadge() {
+  const n = (await queue.all()).length;
+  $('queueBadge').hidden = n === 0; $('queueN').textContent = n;
+}
+
+/* ===== GAS との通信 ===== */
+// 本文を text/plain で送ると事前確認（preflight）なしで届き、GAS の応答を読める。
+async function api(action, payload) {
+  const body = Object.assign({ action: action, token: S.token }, payload || {});
+  if (DEMO) return demoApi(body);
+  if (!CONFIG.GAS_URL) throw new Error('GAS の URL が未設定です');
+  const r = await fetch(CONFIG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' });
+  const j = await r.json();
+  if (j && j.error === 'auth') { logout(); throw new Error('auth'); }
+  return j;
+}
+
+// 未送信の記録を古い順に送る。通信できなければそこで止め、次の機会に続きから送る。
+let flushing = false;
+async function flush() {
+  if (flushing) return; flushing = true;
+  try {
+    const items = (await queue.all()).sort((a, b) => a.at - b.at);
+    for (const it of items) {
+      let j;
+      try { j = await api('record', it.payload); } catch (e) { break; }
+      if (j && j.ok) await queue.del(it.id); else break;
+    }
+  } finally { flushing = false; updateBadge(); }
+}
+window.addEventListener('online', flush);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) flush(); });
+
+/* ===== ログイン ===== */
+function logout() {
+  S.token = null; S.user = null; store.del('token'); store.del('user');
+  $('who').hidden = true; closeOv('mine'); closeOv('flow'); setNav('navMap'); openOv('login');
+}
+$('loginBtn').addEventListener('click', async () => {
+  $('loginErr').textContent = ''; $('loginBtn').disabled = true;
+  try {
+    const j = await api('login', { user_id: $('loginId').value.trim(), password: $('loginPw').value });
+    if (!j.ok) { $('loginErr').textContent = 'ID またはパスワードが違います'; $('loginId').classList.add('err'); $('loginPw').classList.add('err'); return; }
+    S.token = j.token; S.user = { user_id: j.user_id, name: j.name };
+    store.set('token', S.token); store.set('user', S.user);
+    $('loginPw').value = '';
+    closeOv('login'); start();
+  } catch (e) {
+    $('loginErr').textContent = CONFIG.GAS_URL || DEMO ? '通信できませんでした。電波のある場所でもう一度お試しください' : '接続先（GAS の URL）が未設定です';
+  } finally { $('loginBtn').disabled = false; }
+});
+$('logoutBtn').addEventListener('click', logout);
+$('showPw').addEventListener('change', e => { $('loginPw').type = e.target.checked ? 'text' : 'password'; });
+$('loginId').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginPw').focus(); });
+$('loginPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+['loginId', 'loginPw'].forEach(id => $(id).addEventListener('input', () => { $('loginId').classList.remove('err'); $('loginPw').classList.remove('err'); $('loginErr').textContent = ''; }));
+
+/* ===== マスタの読み込み（端末にも保存し、圏外でも使う） ===== */
+async function loadMaster() {
+  try {
+    const j = await api('master');
+    if (j.ok && j.fields) { S.master = { fields: j.fields, stages: j.stages, varieties: j.varieties, plantings: j.plantings }; store.set('master', S.master); }
+    const r = await api('records');
+    if (r.ok && S.master) {
+      const idx = {}; S.master.stages.forEach((s, i) => { idx[String(s.stage_id)] = i; });
+      const p = {};
+      r.records.forEach(x => {
+        if (x.canceled === true || x.canceled === 'TRUE') return;
+        const i = idx[String(x.stage_id)]; if (i == null) return;
+        if (p[x.field_id] == null || i > p[x.field_id]) p[x.field_id] = i;
+      });
+      S.progress = p; store.set('progress', p);
+    }
+  } catch (e) { /* 圏外のときは保存済みのマスタを使う */ }
+}
+
+/* ===== 地図（viewer2 と同じ構成：操作は右側、凡例は左下） ===== */
+let map, meMarker, centered = false, allBounds = null;
+const pins = {};
+function varietyOf(f) {
+  const year = new Date().getFullYear();
+  const pl = (S.master.plantings || []).filter(p => String(p.field_id) === f['圃場名'] && Number(p.year) === year)[0];
+  if (pl) { const v = S.master.varieties.filter(v => String(v.variety_id) === String(pl.variety_id))[0]; if (v) return v.name; }
+  return f['作付計画_品種'] || null;
+}
+function colorOf(name) {
+  const i = (S.master.varieties || []).findIndex(v => v.name === name);
+  return i < 0 ? '#ffffff' : COLOR_PALETTE[i % COLOR_PALETTE.length];
+}
+function initMap() {
+  if (map) { map.remove(); map = null; meMarker = null; Object.keys(pins).forEach(k => delete pins[k]); }
+  map = L.map('map', { zoomControl: false, doubleClickZoom: false }).setView([CONFIG.DEFAULT_LAT, CONFIG.DEFAULT_LNG], 14);
+  const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; OpenStreetMap' });
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, maxZoom: 21, attribution: 'Tiles &copy; Esri' }).addTo(map);
+  L.control.layers({ '衛星写真': sat, '標準地図': osm }, null, { position: 'topright' }).addTo(map);
+
+  // 圃場名ラベルの表示切替
+  const showLbl = store.get('labels', true);
+  map.getContainer().classList.toggle('hide-labels', !showLbl);
+  const LblCtl = L.Control.extend({ options: { position: 'topright' }, onAdd() {
+    const box = L.DomUtil.create('div', 'leaflet-bar lblctl');
+    box.innerHTML = '<button type="button" class="' + (showLbl ? 'on' : '') + '">圃場名</button>';
+    L.DomEvent.disableClickPropagation(box);
+    box.firstChild.addEventListener('click', e => {
+      const on = !e.currentTarget.classList.contains('on');
+      e.currentTarget.classList.toggle('on', on); map.getContainer().classList.toggle('hide-labels', !on); store.set('labels', on);
+    });
+    return box;
+  } });
+  map.addControl(new LblCtl());
+  const LocCtl = L.Control.extend({ options: { position: 'bottomright' }, onAdd() {
+    const box = L.DomUtil.create('div', 'leaflet-bar locctl');
+    box.innerHTML = '<button type="button" id="locBtn" aria-label="現在地へ"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>';
+    L.DomEvent.disableClickPropagation(box);
+    box.firstChild.addEventListener('click', () => { if (S.pos) map.setView([S.pos.lat, S.pos.lng], 17); else toast('現在地を取得できていません'); });
+    return box;
+  } });
+  map.addControl(new LocCtl());
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+  const pts = [];
+  S.master.fields.forEach(f => {
+    if (f.latitude == null || f.longitude == null) return;
+    const ll = [f.latitude, f.longitude]; pts.push(ll);
+    const dot = L.circleMarker(ll, { radius: 8, color: '#ffffff', weight: 2, fillColor: colorOf(varietyOf(f)), fillOpacity: 0.95, interactive: false }).addTo(map);
+    dot.bindTooltip(nf(f['圃場名']), { permanent: true, direction: 'bottom', offset: [0, 6], className: 'flabel', interactive: false });
+    // 見た目より大きい透明のタップ領域（直径44px）
+    L.circleMarker(ll, { radius: 22, opacity: 0, fillOpacity: 0 }).addTo(map).on('click', () => onPin(f));
+    pins[f['圃場名']] = { f: f, dot: dot, ll: ll };
+  });
+  allBounds = pts.length ? L.latLngBounds(pts) : null;
+  if (allBounds) map.fitBounds(allBounds, { padding: [30, 30] });
+  $('legend').innerHTML = (S.master.varieties || []).map(v => '<span class="legend-item"><span class="legend-dot" style="background:' + colorOf(v.name) + '"></span>' + esc(v.name) + '</span>').join('');
+
+  if (navigator.geolocation) {
+    navigator.geolocation.watchPosition(p => {
+      S.pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+      const ll = [S.pos.lat, S.pos.lng];
+      if (!meMarker) meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
+      else meMarker.setLatLng(ll);
+      const b = $('locBtn'); if (b) b.classList.add('on');
+      if (!centered) { centered = true; map.setView(ll, 17); } // 開いたときは現在地を中心にする
+    }, () => {}, { enableHighAccuracy: true, maximumAge: 10000 });
+  }
+}
+$('navFit').addEventListener('click', () => { if (map && allBounds) map.fitBounds(allBounds, { padding: [30, 30] }); });
+$('navMap').addEventListener('click', () => { closeOv('mine'); setNav('navMap'); });
+
+function onPin(f) {
+  const name = f['圃場名'], here = map.latLngToContainerPoint(pins[name].ll);
+  const crowded = Object.keys(pins).some(k => k !== name && map.latLngToContainerPoint(pins[k].ll).distanceTo(here) < CONFIG.DENSE_PX);
+  if (crowded && map.getZoom() < 19) { map.setView(pins[name].ll, Math.min(map.getZoom() + 2, 19)); toast('拡大しました。もう一度タップしてください'); return; }
+  const i = S.sel.indexOf(name);
+  if (i >= 0) S.sel.splice(i, 1); else S.sel.push(name);
+  renderSel();
+}
+function renderSel() {
+  Object.keys(pins).forEach(k => {
+    const on = S.sel.indexOf(k) >= 0, p = pins[k], tt = p.dot.getTooltip();
+    p.dot.setStyle(on ? { radius: 11, color: '#0b2a5b', weight: 4, fillColor: '#ffffff', fillOpacity: 1 }
+                      : { radius: 8, color: '#ffffff', weight: 2, fillColor: colorOf(varietyOf(p.f)), fillOpacity: 0.95 });
+    if (on) p.dot.bringToFront();
+    if (tt && tt.getElement()) tt.getElement().classList.toggle('sel', on);
+  });
+  const n = S.sel.length;
+  $('selHint').hidden = n > 0; $('selName').hidden = n === 0; $('selActs').hidden = n === 0;
+  $('selCount').hidden = n < 2; $('selCount').textContent = n + '枚を一括';
+  $('selEyebrow').textContent = n === 0 ? 'Field' : 'Field ｜ ' + (varietyOf(pins[S.sel[0]].f) || '品種未設定');
+  $('selName').textContent = n === 0 ? '' : S.sel.map(nf).join('、');
+  if (map) setTimeout(() => map.invalidateSize(), 0);
+}
+$('clearBtn').addEventListener('click', () => { S.sel = []; renderSel(); });
+$('fieldNext').addEventListener('click', openStage);
+
+/* ===== 記録の流れ（シートの中身を切り替える） ===== */
+function selLabel() { return S.sel.length === 1 ? nf(S.sel[0]) : nf(S.sel[0]) + ' ほか' + (S.sel.length - 1) + '枚'; }
+let stepIdx = 0;
+function go(panel) {
+  const hasVal = !!(S.stage && S.stage.unit);
+  const order = hasVal ? ['stage', 'photo', 'value', 'confirm'] : ['stage', 'photo', 'confirm'];
+  const idx = ['stage', 'photo', 'value', 'confirm'].indexOf(panel);
+  document.querySelector('#flow .mcard').classList.toggle('back', idx < stepIdx);   // 戻るときは逆向きに動かす
+  stepIdx = idx;
+  const head = { stage: ['Stage', '工程を選ぶ'], photo: ['Photo', '写真を撮る'], value: ['Value', '数値を入れる'], confirm: ['Confirm', '内容を確認'] }[panel];
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + panel));
+  $('flowEyebrow').textContent = head[0]; $('flowTitle').textContent = head[1];
+  $('flowSub').textContent = selLabel() + (panel !== 'stage' && S.stage ? ' ｜ ' + S.stage.name : '');
+  $('flowSteps').innerHTML = order.map(p => '<i class="' + (order.indexOf(p) <= order.indexOf(panel) ? 'on' : '') + '"></i>').join('');
+  openOv('flow');
+}
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+
+/* 工程 */
+const CHECK = '<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CAMI = '<svg class="i" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 015.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>';
+function openStage() {
+  const st = S.master.stages, done = S.progress[S.sel[0]];
+  const start = done == null ? 0 : (done + 1) % st.length;   // 最後に完了した工程の次を先頭にする
+  const last = store.get('lastStage', null);
+  S.stage = null;
+  $('stageGrid').innerHTML = st.map((_, k) => {
+    const i = (start + k) % st.length, s = st[i];
+    const tag = k === 0 ? '次の工程' : (done != null && i <= done ? CHECK + '記録済' : (String(s.stage_id) === String(last) ? '前回' : ''));
+    return '<button type="button" class="scard' + (k === 0 ? ' next' : '') + '" data-i="' + i + '">' +
+      (tag ? '<span class="tg">' + tag + '</span>' : '') +
+      '<span class="no">' + esc(s.stage_id) + '</span><span class="nm">' + esc(s.name) + '</span>' +
+      '<span class="un">' + CAMI + (s.unit ? '写真 ＋ ' + esc(s.unit) : '写真のみ') + '</span></button>';
+  }).join('');
+  go('stage');
+}
+$('stageGrid').addEventListener('click', e => {
+  const b = e.target.closest('.scard'); if (!b) return;
+  S.stage = S.master.stages[Number(b.dataset.i)];
+  store.set('lastStage', S.stage.stage_id);
+  S.photos = []; S.value = null;
+  $('guide').textContent = S.stage.guide || '作業のようすを撮る';
+  renderPhotos(); go('photo');
+});
+
+/* 撮影 */
+function renderPhotos() {
+  [0, 1].forEach(i => {
+    const el = $('th' + i), p = S.photos[i];
+    el.classList.toggle('has', !!p);
+    el.style.backgroundImage = p ? 'url(data:image/jpeg;base64,' + p.data + ')' : '';
+  });
+  const n = S.photos.length;
+  $('shotLbl').textContent = n === 0 ? '撮影する' : (n === 1 ? '2枚目を撮る（任意）' : '2枚目を撮り直す');
+  $('shotBtn').classList.toggle('cam', n > 0);
+  $('photoNext').disabled = n === 0;
+  $('photoHint').hidden = n > 0;
+  $('th1').disabled = n === 0;
+}
+let shotSlot = 0;   // 次に撮る写真の位置（0 = 1枚目、1 = 2枚目）
+function shoot(slot) { shotSlot = slot; $('cam').click(); }
+$('shotBtn').addEventListener('click', () => shoot(S.photos.length === 0 ? 0 : 1));
+$('th0').addEventListener('click', () => shoot(0));
+$('th1').addEventListener('click', () => shoot(1));
+$('cam').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const data = await compress(file);
+    const slot = Math.min(shotSlot, S.photos.length);
+    S.photos[slot] = { shot: String(slot + 1), data: data };
+    renderPhotos();
+  } catch (err) { toast('写真を読み込めませんでした。もう一度撮ってください'); }
+});
+$('photoNext').addEventListener('click', () => { if (S.stage.unit) openValue(); else openConfirm(); });
+
+// 長辺 1280px・JPEG 75% に縮める。縮めると EXIF が消えるので、撮影日時だけ書き戻す。
+async function compress(file) {
+  const img = await new Promise((res, rej) => {
+    const im = new Image(), url = URL.createObjectURL(file);
+    im.onload = () => { URL.revokeObjectURL(url); res(im); }; im.onerror = rej; im.src = url;
+  });
+  const k = Math.min(1, CONFIG.PHOTO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', CONFIG.PHOTO_QUALITY));
+  const jpeg = new Uint8Array(await blob.arrayBuffer());
+  const out = withExifDate(jpeg, new Date(file.lastModified || Date.now()));
+  let bin = ''; for (let i = 0; i < out.length; i += 0x8000) bin += String.fromCharCode.apply(null, out.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+// JPEG の先頭に、撮影日時（DateTimeOriginal）だけを持つ EXIF を差し込む
+function withExifDate(jpeg, d) {
+  const p = n => String(n).padStart(2, '0');
+  const s = d.getFullYear() + ':' + p(d.getMonth() + 1) + ':' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  const head = [0xFF, 0xE1, 0x00, 0x48, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00,           // APP1 長さ72 "Exif\0\0"
+    0x4D, 0x4D, 0x00, 0x2A, 0x00, 0x00, 0x00, 0x08,                                   // TIFF ヘッダ（ビッグエンディアン）
+    0x00, 0x01, 0x87, 0x69, 0x00, 0x04, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x1A, 0x00, 0x00, 0x00, 0x00, // IFD0: Exif IFD へ
+    0x00, 0x01, 0x90, 0x03, 0x00, 0x02, 0x00, 0x00, 0x00, 0x14, 0x00, 0x00, 0x00, 0x2C, 0x00, 0x00, 0x00, 0x00]; // Exif IFD: DateTimeOriginal
+  const app1 = new Uint8Array(head.length + 20);
+  app1.set(head); for (let i = 0; i < 19; i++) app1[head.length + i] = s.charCodeAt(i);
+  const out = new Uint8Array(jpeg.length + app1.length);
+  out.set(jpeg.subarray(0, 2)); out.set(app1, 2); out.set(jpeg.subarray(2), 2 + app1.length);
+  return out;
+}
+
+/* 数値（OS のキーボードは使わない） */
+function stepOf(unit) { return unit === 'kg' ? 10 : (unit === '袋' ? 0.5 : 1); }
+function openValue() {
+  const last = store.get('lastValue.' + S.stage.stage_id, null);
+  $('valUnit').textContent = S.stage.unit;
+  const base = S.stage.unit === 'kg' ? [300, 400, 500] : (S.stage.unit === '袋' ? [1, 2, 3] : [20, 23, 25, 28]);
+  const vals = (last == null ? [] : [last]).concat(base.filter(v => v !== last));
+  $('chips').innerHTML = vals.map((v, i) => '<button type="button" class="chip" data-v="' + v + '">' + (i === 0 && last != null ? '<span class="w">前回</span>' : '') + v + '</button>').join('') +
+    '<button type="button" class="chip" data-v="">なし</button>';
+  renderValue(); go('value');
+}
+function renderValue() {
+  $('valNum').textContent = S.value == null ? '—' : String(S.value);
+  document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.v === (S.value == null ? '' : String(S.value))));
+}
+function bump(sign) {
+  const step = stepOf(S.stage.unit), last = store.get('lastValue.' + S.stage.stage_id, null);
+  if (S.value == null) S.value = last != null ? last : (sign > 0 ? step : 0);
+  else S.value = Math.max(0, Math.round((S.value + sign * step) * 10) / 10);
+  renderValue();
+}
+$('plus').addEventListener('click', () => bump(1));
+$('minus').addEventListener('click', () => bump(-1));
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  S.value = b.dataset.v === '' ? null : Number(b.dataset.v); renderValue();
+});
+$('valNext').addEventListener('click', openConfirm);
+
+/* 確認・送信 */
+function openConfirm() {
+  $('prev').innerHTML = S.photos.map(p => '<div style="background-image:url(data:image/jpeg;base64,' + p.data + ')"></div>').join('');
+  const rows = [['圃場', S.sel.map(nf).join('、')], ['工程', S.stage.name]];
+  if (S.stage.unit) rows.push(['数値', S.value == null ? 'なし' : S.value + ' ' + S.stage.unit]);
+  rows.push(['記録者', S.user ? S.user.name : '']);
+  $('summary').innerHTML = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>').join('');
+  $('sendBtn').disabled = false; go('confirm');
+}
+$('confirmBack').addEventListener('click', () => go(S.stage.unit ? 'value' : 'photo'));
+$('sendBtn').addEventListener('click', async () => {
+  $('sendBtn').disabled = true;                      // 二重送信を防ぐため、押したらすぐ無効にする
+  const label = { fields: S.sel.slice(), stage: S.stage.name };
+  const item = { id: uuid(), at: Date.now(), label: label, payload: {
+    records: S.sel.map(f => ({ record_id: uuid(), field_id: f })),   // 記録IDは端末で採番（GAS 側でも重複を弾く）
+    stage_id: S.stage.stage_id, recorded_at: new Date().toISOString(), value: S.value,
+    lat: S.pos ? S.pos.lat : null, lng: S.pos ? S.pos.lng : null,
+    photos: S.photos.map(p => ({ shot: p.shot, data: p.data })) } };
+  try { await queue.put(item); } catch (e) { done('ng', '保存できませんでした', '端末の空き容量を確認してください'); return; }
+  if (S.value != null) store.set('lastValue.' + S.stage.stage_id, S.value);
+  const idx = S.master.stages.indexOf(S.stage);
+  S.sel.forEach(f => { if (S.progress[f] == null || idx > S.progress[f]) S.progress[f] = idx; });
+  store.set('progress', S.progress);
+  await flush();
+  const left = (await queue.all()).some(q => q.id === item.id);
+  const what = label.stage + ' ｜ ' + (label.fields.length === 1 ? nf(label.fields[0]) : label.fields.length + '枚');
+  if (left) done('hold', '端末に保存しました', 'つながったら自動で送ります');
+  else done('ok', '記録しました', what);
+});
+const ICON = {
+  ok: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  hold: '<svg class="i" viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg>',
+  ng: '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+let doneTimer;
+function done(kind, big, msg, keep) {
+  const el = $('done'); el.className = 'open ' + kind;
+  $('doneIcon').innerHTML = ICON[kind]; $('doneBig').textContent = big; $('doneMsg').textContent = msg;
+  if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? 200 : [120, 80, 120]);
+  if (kind !== 'ng' && !keep) { closeOv('flow'); S.sel = []; S.stage = null; S.photos = []; S.value = null; renderSel(); }
+  clearTimeout(doneTimer); doneTimer = setTimeout(() => el.classList.remove('open'), 2500);
+}
+$('done').addEventListener('click', () => $('done').classList.remove('open'));
+
+/* ===== 自分の記録（取消） ===== */
+$('navMine').addEventListener('click', openMine);
+async function openMine() {
+  setNav('navMine'); openOv('mine');
+  const list = $('mineList'); list.innerHTML = '<div class="empty">読み込み中…</div>';
+  const pending = await queue.all();
+  let html = pending.map(q => '<div class="card rcard"><div class="info"><div class="fn">' + esc(q.label.fields.map(nf).join('、')) + '</div><div class="meta">' +
+    fmt(q.at) + ' ｜ ' + esc(q.label.stage) + '</div></div><span class="pill warn">未送信</span></div>').join('');
+  try {
+    const j = await api('my');
+    const name = {}; S.master.stages.forEach(s => { name[String(s.stage_id)] = s; });
+    j.records.sort((a, b) => new Date(b.recorded_at) - new Date(a.recorded_at)).forEach(r => {
+      const st = name[String(r.stage_id)] || { name: r.stage_id, unit: '' };
+      const off = r.canceled === true || r.canceled === 'TRUE';
+      html += '<div class="card rcard' + (off ? ' off' : '') + '"><div class="info"><div class="fn">' + esc(nf(r.field_id)) + '</div><div class="meta">' + fmt(r.recorded_at) + ' ｜ ' + esc(st.name) +
+        (r.value === '' || r.value == null ? '' : ' ｜ ' + esc(r.value) + ' ' + esc(st.unit)) + '</div></div>' +
+        (off ? '<span class="pill off">取消済</span>' : '<button type="button" class="btn danger" data-id="' + esc(r.record_id) + '">取消</button>') + '</div>';
+    });
+  } catch (e) { html += '<div class="empty">送信済みの記録は、電波のある場所で表示されます。</div>'; }
+  list.innerHTML = html || '<div class="empty">直近24時間の記録はありません。</div>';
+}
+function fmt(t) { const d = new Date(t), p = n => String(n).padStart(2, '0'); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+$('mineList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  b.disabled = true;
+  try {
+    const j = await api('cancel', { record_id: b.dataset.id });
+    if (j.ok) { done('ok', '取り消しました', '記録は残り、取消の印が付きます', true); loadMaster(); }
+    else toast(j.error === 'expired' ? '24時間を過ぎたため取り消せません' : '取り消せませんでした');
+  } catch (err) { toast('通信できませんでした'); }
+  openMine();
+});
+
+/* ===== 起動 ===== */
+async function start() {
+  if (!S.token) { openOv('login'); return; }
+  $('who').hidden = false; $('whoName').textContent = S.user ? S.user.name : '';
+  updateBadge();
+  const had = !!S.master;
+  if (had) { initMap(); renderSel(); }
+  await loadMaster();
+  if (!S.token) return;
+  if (!S.master) { toast('圃場マスタを読み込めませんでした。電波のある場所で開き直してください'); return; }
+  if (!had) { initMap(); renderSel(); }
+  flush();
+}
+start();
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ===== デモ（?demo）：GAS なしで画面を確認するための仮データ ===== */
+const demo = { recs: [] };
+function demoApi(b) {
+  if (b.action === 'login') return { ok: true, token: 'demo', user_id: 'demo', name: 'デモ' };
+  if (b.action === 'master') {
+    const fields = []; for (let i = 0; i < 14; i++) fields.push({ '圃場名': String(240 + i * 7), '作付計画_品種': ['山田錦', 'ヒノヒカリ', 'コノホシ'][i % 3],
+      latitude: 34.8948 + (i % 4) * 0.0011 - (i > 10 ? 0.0002 : 0), longitude: 135.0538 + Math.floor(i / 4) * 0.0016 + (i > 10 ? 0.0001 * i : 0) });
+    return { ok: true, fields: fields, plantings: [],
+      varieties: [{ variety_id: 'V01', name: '山田錦' }, { variety_id: 'V02', name: 'ヒノヒカリ' }, { variety_id: 'V03', name: 'コノホシ' }],
+      stages: [['01', '健苗育成', '', '苗箱を真上から、苗を横から定規を添えて撮る'], ['02', '適性移植', '', '植付直後の株元に定規を当てて撮る'], ['03', '初期浅水', '本/株', '畦から圃場全景を撮る'],
+        ['04', '雑草対策', '袋', '薬剤のラベルと、散布後の圃場全景を撮る'], ['05', '中干し開始', '本/株', '圃場全景と田面の近接を撮る'], ['06', '中干し終了', '', '圃場全景と田面の近接を撮る'],
+        ['07', '穂肥', '袋', '葉に葉色板を当てた近接と、肥料袋を撮る'], ['08', '適期収穫', 'kg', '穂の近接と、収穫後の圃場全景を撮る']].map(s => ({ stage_id: s[0], name: s[1], unit: s[2], guide: s[3] })) };
+  }
+  if (b.action === 'records') return { ok: true, records: demo.recs, photos: [], analysis: [] };
+  if (b.action === 'my') return { ok: true, records: demo.recs.slice() };
+  if (b.action === 'record') { b.records.forEach(r => demo.recs.push({ record_id: r.record_id, recorded_at: b.recorded_at, user_id: 'demo', field_id: r.field_id, stage_id: b.stage_id, value: b.value == null ? '' : b.value, canceled: false })); return { ok: true, saved: b.records.length }; }
+  if (b.action === 'cancel') { const r = demo.recs.filter(x => x.record_id === b.record_id)[0]; if (r) r.canceled = true; return { ok: !!r }; }
+  return { ok: false };
+}
+</script>
+</body>
+</html>
