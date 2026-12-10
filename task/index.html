@@ -70,7 +70,6 @@ header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padd
 .leaflet-tooltip.flabel{background:rgba(255,255,255,.95);border:0;border-radius:999px;box-shadow:0 1px 4px rgba(16,34,66,.28);color:var(--ink);font-family:var(--font);font-size:12px;font-weight:700;line-height:1.2;padding:2px 8px;white-space:nowrap;font-feature-settings:"tnum"}
 .leaflet-tooltip.flabel::before{display:none}
 .leaflet-tooltip.flabel.sel{background:var(--ink);color:#fff;font-size:14px;font-weight:800;padding:3px 10px;box-shadow:0 2px 6px rgba(11,42,91,.35);z-index:1}
-.hide-labels .leaflet-tooltip.flabel:not(.sel){display:none}
 .lblctl button{position:relative;display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border:0;background:var(--paper);font-size:13px;font-weight:700;color:var(--ink)}
 .lblctl button::before{content:"";width:30px;height:18px;border-radius:999px;background:var(--line2);transition:background .2s}
 .lblctl button::after{content:"";position:absolute;left:16px;top:17px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
@@ -79,6 +78,8 @@ header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padd
 .locctl button{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border:0;background:var(--paper);color:var(--ink)}
 .locctl button svg.i{width:24px;height:24px}
 .locctl button.on{color:#1a73e8}
+.locctl button.busy svg.i{animation:locspin 1s linear infinite}
+@keyframes locspin{to{transform:rotate(360deg)}}
 .me-dot{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(26,115,232,.4),0 2px 6px rgba(0,0,0,.3)}
 .me-dot::after{content:"";position:absolute;inset:-9px;border-radius:50%;background:rgba(26,115,232,.25);animation:mepulse 1.8s ease-out infinite}
 @keyframes mepulse{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
@@ -90,6 +91,13 @@ header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padd
 /* ===== 選択中の圃場（地図の下に常に出るシート） ===== */
 #selbar{flex:0 0 auto;position:relative;z-index:650;margin-top:-18px;padding:18px 16px 14px;background:var(--paper);border-radius:var(--r-l) var(--r-l) 0 0;box-shadow:0 -8px 30px rgba(16,34,66,.18);display:flex;flex-direction:column;gap:var(--gap)}
 #selbar::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:999px;background:var(--line2)}
+.stagebtn{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:8px 14px 8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);text-align:left}
+.stagebtn .ico{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
+.stagebtn .ico svg.i{width:22px;height:22px}
+.stagebtn .txt{min-width:0;flex:1 1 auto;display:flex;flex-direction:column}
+.stagebtn .nm{font-size:20px;font-weight:800;line-height:1.2;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stagebtn > svg.i{color:var(--ink2)}
+.stagebtn:active{background:var(--tint)}
 .sel-h{display:flex;align-items:center;gap:10px;min-height:44px}
 .sel-h .pinico{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--ink);display:grid;place-items:center}
 .sel-h .pinico svg.i{width:22px;height:22px}
@@ -254,6 +262,12 @@ dl.sum dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);word-break:br
 
 <!-- 選択中の圃場 -->
 <div id="selbar">
+  <button type="button" class="stagebtn" id="stageBtn">
+    <span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 13l8 4.5 8-4.5"/></svg></span>
+    <span class="txt"><span class="eyebrow">工程</span><span class="nm" id="stageName">工程を選ぶ</span></span>
+    <span class="pill" id="stageStat" hidden></span>
+    <svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
   <div class="sel-h">
     <div class="pinico"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></div>
     <div class="txt">
@@ -265,7 +279,7 @@ dl.sum dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);word-break:br
   </div>
   <div class="acts" id="selActs" hidden>
     <button type="button" class="btn ghost side" id="clearBtn">解除</button>
-    <button type="button" class="btn" id="fieldNext">工程を選ぶ<svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="btn" id="fieldNext"><svg class="i" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 015.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>写真を撮る</button>
   </div>
 </div>
 
@@ -290,7 +304,7 @@ dl.sum dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);word-break:br
 
     <div class="panel" id="p-stage">
       <div class="mbody"><div id="stageGrid"></div></div>
-      <div class="mfoot"><div class="acts"><button type="button" class="btn ghost" data-close><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>地図に戻る</button></div></div>
+      <div class="mfoot"><div class="acts"><button type="button" class="btn ghost" id="stageBack" data-close><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>地図に戻る</button></div></div>
     </div>
 
     <div class="panel" id="p-photo">
@@ -308,7 +322,7 @@ dl.sum dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);word-break:br
         <div class="hintline" id="photoHint">写真を1枚撮ると、次へ進めます</div>
         <button type="button" class="btn" id="shotBtn"><svg class="i" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 015.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg><span id="shotLbl">撮影する</span></button>
         <div class="acts">
-          <button type="button" class="btn ghost side" data-go="stage"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>戻る</button>
+          <button type="button" class="btn ghost side" data-close><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>戻る</button>
           <button type="button" class="btn" id="photoNext" disabled>次へ<svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
       </div>
@@ -401,11 +415,10 @@ const CONFIG = {
   DEFAULT_LAT: 34.895, DEFAULT_LNG: 135.054,
   PHOTO_MAX: 1280,      // 送信前に長辺をこの px に縮める
   PHOTO_QUALITY: 0.75,
-  DENSE_PX: 40          // この距離内に別のピンがあれば、選ばずに拡大する
+  DENSE_PX: 40,         // この距離内に別のピンがあれば、選ばずに拡大する
+  LABEL_ZOOM: 16        // 圃場名ラベルを出し始めるズーム（引いた表示では出さず、動きを軽くする）
 };
 const DEMO = new URLSearchParams(location.search).has('demo'); // ?demo で GAS なしの動作確認
-// 品種の色は viewer2 と同じ並び
-const COLOR_PALETTE = ['#1e4fa3', '#6fa8e8', '#0b2a5b', '#9cc3f0', '#3a78c9', '#c9ddf6', '#14386f', '#4f8fd8'];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -419,7 +432,8 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toStrin
 
 const S = {
   token: store.get('token', null), user: store.get('user', null),
-  master: store.get('master', null), progress: store.get('progress', {}),
+  master: store.get('master', null),
+  counts: (c => (c && c.year === new Date().getFullYear() ? c.map : {}))(store.get('counts', null)),
   sel: [], stage: null, photos: [], value: null, pos: null
 };
 
@@ -514,64 +528,87 @@ $('loginId').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginP
 $('loginPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
 ['loginId', 'loginPw'].forEach(id => $(id).addEventListener('input', () => { $('loginId').classList.remove('err'); $('loginPw').classList.remove('err'); $('loginErr').textContent = ''; }));
 
-/* ===== マスタの読み込み（端末にも保存し、圏外でも使う） ===== */
+/* ===== マスタと記録の読み込み（端末にも保存し、圏外でも使う） ===== */
+// S.counts[圃場名][stage_id] = 今年その工程を記録した回数（取消は数えない）。1月1日で区切る。
+const YEAR = new Date().getFullYear();
+function addCount(field, stageId, n) { const m = S.counts[field] || (S.counts[field] = {}); m[stageId] = (m[stageId] || 0) + n; }
+function saveCounts() { store.set('counts', { year: YEAR, map: S.counts }); }
 async function loadMaster() {
   try {
     const j = await api('master');
     if (j.ok && j.fields) { S.master = { fields: j.fields, stages: j.stages, varieties: j.varieties, plantings: j.plantings }; store.set('master', S.master); }
     const r = await api('records');
     if (r.ok && S.master) {
-      const idx = {}; S.master.stages.forEach((s, i) => { idx[String(s.stage_id)] = i; });
-      const p = {};
+      S.counts = {};
       r.records.forEach(x => {
         if (x.canceled === true || x.canceled === 'TRUE') return;
-        const i = idx[String(x.stage_id)]; if (i == null) return;
-        if (p[x.field_id] == null || i > p[x.field_id]) p[x.field_id] = i;
+        if (new Date(x.recorded_at).getFullYear() !== YEAR) return;
+        addCount(x.field_id, String(x.stage_id), 1);
       });
-      S.progress = p; store.set('progress', p);
+      // まだ送れていない記録も数える
+      (await queue.all()).forEach(q => q.payload.records.forEach(rec => addCount(rec.field_id, String(q.payload.stage_id), 1)));
+      saveCounts();
     }
-  } catch (e) { /* 圏外のときは保存済みのマスタを使う */ }
+  } catch (e) { /* 圏外のときは保存済みのマスタと回数を使う */ }
+}
+function restoreStage() {
+  const id = store.get('lastStage', null);
+  S.stage = (S.master.stages || []).filter(s => String(s.stage_id) === String(id))[0] || null;
 }
 
 /* ===== 地図（viewer2 と同じ構成：操作は右側、凡例は左下） ===== */
-let map, meMarker, centered = false, allBounds = null;
+let map, meMarker, allBounds = null, gpsWatch = null, labelsOn = store.get('labels', true);
 const pins = {};
 function varietyOf(f) {
-  const year = new Date().getFullYear();
-  const pl = (S.master.plantings || []).filter(p => String(p.field_id) === f['圃場名'] && Number(p.year) === year)[0];
+  const pl = (S.master.plantings || []).filter(p => String(p.field_id) === f['圃場名'] && Number(p.year) === YEAR)[0];
   if (pl) { const v = S.master.varieties.filter(v => String(v.variety_id) === String(pl.variety_id))[0]; if (v) return v.name; }
   return f['作付計画_品種'] || null;
 }
-function colorOf(name) {
-  const i = (S.master.varieties || []).findIndex(v => v.name === name);
-  return i < 0 ? '#ffffff' : COLOR_PALETTE[i % COLOR_PALETTE.length];
-}
+// 選択中の工程を、その圃場で今年何回記録したか
+function countOf(k) { return S.stage && S.counts[k] ? (S.counts[k][String(S.stage.stage_id)] || 0) : 0; }
+
+// 回数（2回以上）を円の中に書けるピン。Canvas に直接描くので、ピンが増えても DOM は増えない。
+const Pin = L.CircleMarker.extend({
+  _updatePath() {
+    const r = this._renderer;
+    r._updateCircle(this);
+    const n = this.options.count;
+    if (!(n > 1) || !r._drawing || !r._ctx || this._empty()) return;
+    const ctx = r._ctx;
+    ctx.save();
+    ctx.font = '800 12px Inter, "Noto Sans JP", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(n > 9 ? '9+' : String(n), this._point.x, this._point.y + 0.5);
+    ctx.restore();
+  }
+});
+
 function initMap() {
   if (map) { map.remove(); map = null; meMarker = null; Object.keys(pins).forEach(k => delete pins[k]); }
-  map = L.map('map', { zoomControl: false, doubleClickZoom: false }).setView([CONFIG.DEFAULT_LAT, CONFIG.DEFAULT_LNG], 14);
-  const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; OpenStreetMap' });
-  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, maxZoom: 21, attribution: 'Tiles &copy; Esri' }).addTo(map);
+  // ピンは Canvas にまとめて描く。tolerance でタップ判定を見た目より広げる（半径8 → 約23px）。
+  map = L.map('map', { zoomControl: false, doubleClickZoom: false, preferCanvas: true, renderer: L.canvas({ tolerance: 14, padding: 0.3 }) })
+    .setView([CONFIG.DEFAULT_LAT, CONFIG.DEFAULT_LNG], 14);
+  const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 21, updateWhenZooming: false, attribution: '&copy; OpenStreetMap' });
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, maxZoom: 21, updateWhenZooming: false, attribution: 'Tiles &copy; Esri' }).addTo(map);
   L.control.layers({ '衛星写真': sat, '標準地図': osm }, null, { position: 'topright' }).addTo(map);
 
   // 圃場名ラベルの表示切替
-  const showLbl = store.get('labels', true);
-  map.getContainer().classList.toggle('hide-labels', !showLbl);
   const LblCtl = L.Control.extend({ options: { position: 'topright' }, onAdd() {
     const box = L.DomUtil.create('div', 'leaflet-bar lblctl');
-    box.innerHTML = '<button type="button" class="' + (showLbl ? 'on' : '') + '">圃場名</button>';
+    box.innerHTML = '<button type="button" class="' + (labelsOn ? 'on' : '') + '">圃場名</button>';
     L.DomEvent.disableClickPropagation(box);
     box.firstChild.addEventListener('click', e => {
-      const on = !e.currentTarget.classList.contains('on');
-      e.currentTarget.classList.toggle('on', on); map.getContainer().classList.toggle('hide-labels', !on); store.set('labels', on);
+      labelsOn = !labelsOn; e.currentTarget.classList.toggle('on', labelsOn); store.set('labels', labelsOn); syncLabels();
+      if (labelsOn && map.getZoom() < CONFIG.LABEL_ZOOM) toast('圃場名は拡大すると表示されます');
     });
     return box;
   } });
   map.addControl(new LblCtl());
   const LocCtl = L.Control.extend({ options: { position: 'bottomright' }, onAdd() {
     const box = L.DomUtil.create('div', 'leaflet-bar locctl');
-    box.innerHTML = '<button type="button" id="locBtn" aria-label="現在地へ"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>';
+    box.innerHTML = '<button type="button" id="locBtn" aria-label="現在地を表示"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>';
     L.DomEvent.disableClickPropagation(box);
-    box.firstChild.addEventListener('click', () => { if (S.pos) map.setView([S.pos.lat, S.pos.lng], 17); else toast('現在地を取得できていません'); });
+    box.firstChild.addEventListener('click', gpsTap);
     return box;
   } });
   map.addControl(new LocCtl());
@@ -580,101 +617,162 @@ function initMap() {
   const pts = [];
   S.master.fields.forEach(f => {
     if (f.latitude == null || f.longitude == null) return;
-    const ll = [f.latitude, f.longitude]; pts.push(ll);
-    const dot = L.circleMarker(ll, { radius: 8, color: '#ffffff', weight: 2, fillColor: colorOf(varietyOf(f)), fillOpacity: 0.95, interactive: false }).addTo(map);
-    dot.bindTooltip(nf(f['圃場名']), { permanent: true, direction: 'bottom', offset: [0, 6], className: 'flabel', interactive: false });
-    // 見た目より大きい透明のタップ領域（直径44px）
-    L.circleMarker(ll, { radius: 22, opacity: 0, fillOpacity: 0 }).addTo(map).on('click', () => onPin(f));
-    pins[f['圃場名']] = { f: f, dot: dot, ll: ll };
+    const ll = L.latLng(f.latitude, f.longitude); pts.push(ll);
+    const dot = new Pin(ll, { radius: 8, color: '#0b2a5b', weight: 2, fillColor: '#ffffff', fillOpacity: 1 }).addTo(map);
+    dot.on('click', () => onPin(f));
+    pins[f['圃場名']] = { f: f, dot: dot, ll: ll, tip: null, tipSel: false, on: false };
   });
   allBounds = pts.length ? L.latLngBounds(pts) : null;
-  if (allBounds) map.fitBounds(allBounds, { padding: [30, 30] });
-  $('legend').innerHTML = (S.master.varieties || []).map(v => '<span class="legend-item"><span class="legend-dot" style="background:' + colorOf(v.name) + '"></span>' + esc(v.name) + '</span>').join('');
-
-  if (navigator.geolocation) {
-    navigator.geolocation.watchPosition(p => {
-      S.pos = { lat: p.coords.latitude, lng: p.coords.longitude };
-      const ll = [S.pos.lat, S.pos.lng];
-      if (!meMarker) meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
-      else meMarker.setLatLng(ll);
-      const b = $('locBtn'); if (b) b.classList.add('on');
-      if (!centered) { centered = true; map.setView(ll, 17); } // 開いたときは現在地を中心にする
-    }, () => {}, { enableHighAccuracy: true, maximumAge: 10000 });
-  }
+  if (allBounds) map.fitBounds(allBounds, { padding: [30, 30] });   // 開いたときは圃場全体を表示する
+  map.on('moveend', syncLabels);
+  if (gpsFlag()) startGps(false);   // このセッションで一度オンにしていれば続ける
 }
 $('navFit').addEventListener('click', () => { if (map && allBounds) map.fitBounds(allBounds, { padding: [30, 30] }); });
 $('navMap').addEventListener('click', () => { closeOv('mine'); setNav('navMap'); });
 
+/* 現在地：ボタンを押すまで GPS は使わない。一度オンにしたら、アプリを閉じるまで続ける。 */
+function gpsFlag() { try { return sessionStorage.getItem('task.gps') === '1'; } catch (e) { return false; } }
+function setGpsFlag(v) { try { if (v) sessionStorage.setItem('task.gps', '1'); else sessionStorage.removeItem('task.gps'); } catch (e) {} }
+function gpsTap() {
+  if (gpsWatch == null) { startGps(true); return; }
+  if (S.pos) map.setView([S.pos.lat, S.pos.lng], Math.max(map.getZoom(), 17)); else toast('現在地を取得しています…');
+}
+function startGps(center) {
+  if (!navigator.geolocation) { toast('この端末では現在地を使えません'); return; }
+  const btn = $('locBtn'); if (btn) btn.classList.add('busy');
+  let first = center;
+  gpsWatch = navigator.geolocation.watchPosition(p => {
+    S.pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+    const ll = [S.pos.lat, S.pos.lng];
+    if (!meMarker) meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
+    else meMarker.setLatLng(ll);
+    const b = $('locBtn'); if (b) { b.classList.remove('busy'); b.classList.add('on'); }
+    setGpsFlag(true);
+    if (first) { first = false; map.setView(ll, 17); }
+  }, err => {
+    if (err.code === 1) { stopGps(); toast('位置情報が許可されていません。端末の設定を確認してください'); }
+    else if (!S.pos) toast('現在地を取得できませんでした。空の見える場所でお試しください');
+  }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+}
+function stopGps() {
+  if (gpsWatch != null) navigator.geolocation.clearWatch(gpsWatch);
+  gpsWatch = null; S.pos = null; setGpsFlag(false);
+  if (meMarker) { map.removeLayer(meMarker); meMarker = null; }
+  const b = $('locBtn'); if (b) b.classList.remove('busy', 'on');
+}
+
+/* ピンとラベルの描画：変わったピンだけを塗り直す */
+function paint(k) {
+  const p = pins[k], sel = S.sel.indexOf(k) >= 0, c = countOf(k);
+  p.dot.options.count = c;
+  p.dot.setStyle(sel ? { color: '#ffffff', weight: 4, fillColor: '#3a78c9' }
+               : c > 0 ? { color: '#ffffff', weight: 2, fillColor: '#0b2a5b' }
+                       : { color: '#0b2a5b', weight: 2, fillColor: '#ffffff' });
+  p.dot.setRadius(sel ? 12 : (c > 1 ? 10 : 8));
+  if (sel) p.dot.bringToFront();
+  syncLabel(k, sel);
+}
+function paintAll() { if (map) Object.keys(pins).forEach(paint); }
+// ラベル（DOM）は、選択中の圃場と、拡大時に画面内にある圃場にだけ付ける
+function syncLabel(k, sel, bounds) {
+  const p = pins[k];
+  const want = sel || (labelsOn && map.getZoom() >= CONFIG.LABEL_ZOOM && (bounds || map.getBounds()).contains(p.ll));
+  if (p.tip && (!want || p.tipSel !== sel)) { map.removeLayer(p.tip); p.tip = null; }
+  if (want && !p.tip) {
+    p.tip = L.tooltip({ permanent: true, direction: 'bottom', offset: [0, 8], className: 'flabel' + (sel ? ' sel' : ''), interactive: false })
+      .setLatLng(p.ll).setContent(esc(nf(k)));
+    map.addLayer(p.tip); p.tipSel = sel;
+  }
+}
+function syncLabels() { const b = map.getBounds(); Object.keys(pins).forEach(k => syncLabel(k, S.sel.indexOf(k) >= 0, b)); }
+function renderLegend() {
+  $('legend').innerHTML = !S.stage ? '' :
+    '<span class="legend-item"><span class="legend-dot" style="background:#fff;box-shadow:0 0 0 2px #0b2a5b"></span>未記録</span>' +
+    '<span class="legend-item"><span class="legend-dot" style="background:#0b2a5b"></span>記録済（数字は回数）</span>';
+}
+
 function onPin(f) {
-  const name = f['圃場名'], here = map.latLngToContainerPoint(pins[name].ll);
-  const crowded = Object.keys(pins).some(k => k !== name && map.latLngToContainerPoint(pins[k].ll).distanceTo(here) < CONFIG.DENSE_PX);
+  const name = f['圃場名'], here = map.latLngToContainerPoint(pins[name].ll), view = map.getBounds();
+  const crowded = Object.keys(pins).some(k => k !== name && view.contains(pins[k].ll) && map.latLngToContainerPoint(pins[k].ll).distanceTo(here) < CONFIG.DENSE_PX);
   if (crowded && map.getZoom() < 19) { map.setView(pins[name].ll, Math.min(map.getZoom() + 2, 19)); toast('拡大しました。もう一度タップしてください'); return; }
   const i = S.sel.indexOf(name);
   if (i >= 0) S.sel.splice(i, 1); else S.sel.push(name);
-  renderSel();
+  paint(name); renderSelBar();
 }
-function renderSel() {
-  Object.keys(pins).forEach(k => {
-    const on = S.sel.indexOf(k) >= 0, p = pins[k], tt = p.dot.getTooltip();
-    p.dot.setStyle(on ? { radius: 11, color: '#0b2a5b', weight: 4, fillColor: '#ffffff', fillOpacity: 1 }
-                      : { radius: 8, color: '#ffffff', weight: 2, fillColor: colorOf(varietyOf(p.f)), fillOpacity: 0.95 });
-    if (on) p.dot.bringToFront();
-    if (tt && tt.getElement()) tt.getElement().classList.toggle('sel', on);
-  });
+let selShown = false;
+function renderSelBar() {
   const n = S.sel.length;
   $('selHint').hidden = n > 0; $('selName').hidden = n === 0; $('selActs').hidden = n === 0;
-  $('selCount').hidden = n < 2; $('selCount').textContent = n + '枚を一括';
+  const c = n === 1 ? countOf(S.sel[0]) : 0;
+  $('selCount').hidden = n < 2 && c === 0;
+  $('selCount').textContent = n >= 2 ? n + '枚を一括' : '記録済 ' + c + '回';
   $('selEyebrow').textContent = n === 0 ? 'Field' : 'Field ｜ ' + (varietyOf(pins[S.sel[0]].f) || '品種未設定');
   $('selName').textContent = n === 0 ? '' : S.sel.map(nf).join('、');
-  if (map) setTimeout(() => map.invalidateSize(), 0);
+  if (map && selShown !== (n > 0)) {            // シートの高さが変わったときだけ地図の大きさを取り直す
+    selShown = n > 0;
+    setTimeout(() => {
+      map.invalidateSize({ pan: false });        // 地図を動かさない（タップしたピンが指の下から逃げないように）
+      const k = S.sel[S.sel.length - 1];
+      if (k) { const over = map.latLngToContainerPoint(pins[k].ll).y - (map.getSize().y - 48); if (over > 0) map.panBy([0, over], { animate: false }); }   // シートに隠れるときだけ上へ寄せる
+    }, 0);
+  }
 }
-$('clearBtn').addEventListener('click', () => { S.sel = []; renderSel(); });
-$('fieldNext').addEventListener('click', openStage);
+function renderSel() { paintAll(); renderSelBar(); }
+function renderAll() { paintAll(); renderSelBar(); renderStageBtn(); renderLegend(); }
+$('clearBtn').addEventListener('click', () => { const was = S.sel; S.sel = []; was.forEach(paint); renderSelBar(); });
+$('fieldNext').addEventListener('click', () => {
+  if (!S.stage) { openStage(); return; }
+  S.photos = []; S.value = null;
+  $('guide').textContent = S.stage.guide || '作業のようすを撮る';
+  renderPhotos(); go('photo');
+});
 
-/* ===== 記録の流れ（シートの中身を切り替える） ===== */
-function selLabel() { return S.sel.length === 1 ? nf(S.sel[0]) : nf(S.sel[0]) + ' ほか' + (S.sel.length - 1) + '枚'; }
-let stepIdx = 0;
-function go(panel) {
-  const hasVal = !!(S.stage && S.stage.unit);
-  const order = hasVal ? ['stage', 'photo', 'value', 'confirm'] : ['stage', 'photo', 'confirm'];
-  const idx = ['stage', 'photo', 'value', 'confirm'].indexOf(panel);
-  document.querySelector('#flow .mcard').classList.toggle('back', idx < stepIdx);   // 戻るときは逆向きに動かす
-  stepIdx = idx;
-  const head = { stage: ['Stage', '工程を選ぶ'], photo: ['Photo', '写真を撮る'], value: ['Value', '数値を入れる'], confirm: ['Confirm', '内容を確認'] }[panel];
-  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + panel));
-  $('flowEyebrow').textContent = head[0]; $('flowTitle').textContent = head[1];
-  $('flowSub').textContent = selLabel() + (panel !== 'stage' && S.stage ? ' ｜ ' + S.stage.name : '');
-  $('flowSteps').innerHTML = order.map(p => '<i class="' + (order.indexOf(p) <= order.indexOf(panel) ? 'on' : '') + '"></i>').join('');
-  openOv('flow');
-}
-document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
-
-/* 工程 */
-const CHECK = '<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+/* ===== 工程（先に選ぶ。選んだ工程の進み具合がピンの色になる） ===== */
 const CAMI = '<svg class="i" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 015.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>';
+// その工程を今年1回以上記録した圃場の数
+function stageDone(s) { const id = String(s.stage_id); let n = 0; Object.keys(pins).forEach(k => { if (S.counts[k] && S.counts[k][id] > 0) n++; }); return n; }
+function renderStageBtn() {
+  $('stageName').textContent = S.stage ? S.stage.name : '工程を選ぶ';
+  $('stageStat').hidden = !S.stage;
+  if (S.stage) $('stageStat').textContent = '記録済 ' + stageDone(S.stage) + '／' + Object.keys(pins).length;
+}
+$('stageBtn').addEventListener('click', openStage);
 function openStage() {
-  const st = S.master.stages, done = S.progress[S.sel[0]];
-  const start = done == null ? 0 : (done + 1) % st.length;   // 最後に完了した工程の次を先頭にする
-  const last = store.get('lastStage', null);
-  S.stage = null;
-  $('stageGrid').innerHTML = st.map((_, k) => {
-    const i = (start + k) % st.length, s = st[i];
-    const tag = k === 0 ? '次の工程' : (done != null && i <= done ? CHECK + '記録済' : (String(s.stage_id) === String(last) ? '前回' : ''));
-    return '<button type="button" class="scard' + (k === 0 ? ' next' : '') + '" data-i="' + i + '">' +
-      (tag ? '<span class="tg">' + tag + '</span>' : '') +
+  const total = Object.keys(pins).length;
+  $('stageGrid').innerHTML = S.master.stages.map((s, i) => {
+    const cur = S.stage && String(S.stage.stage_id) === String(s.stage_id);
+    return '<button type="button" class="scard' + (cur ? ' next' : '') + '" data-i="' + i + '">' +
+      '<span class="tg">' + stageDone(s) + '／' + total + '</span>' +
       '<span class="no">' + esc(s.stage_id) + '</span><span class="nm">' + esc(s.name) + '</span>' +
       '<span class="un">' + CAMI + (s.unit ? '写真 ＋ ' + esc(s.unit) : '写真のみ') + '</span></button>';
   }).join('');
+  $('stageBack').hidden = !S.stage;
   go('stage');
 }
 $('stageGrid').addEventListener('click', e => {
   const b = e.target.closest('.scard'); if (!b) return;
   S.stage = S.master.stages[Number(b.dataset.i)];
   store.set('lastStage', S.stage.stage_id);
-  S.photos = []; S.value = null;
-  $('guide').textContent = S.stage.guide || '作業のようすを撮る';
-  renderPhotos(); go('photo');
+  closeOv('flow'); renderAll();
 });
+
+/* ===== 記録の流れ（シートの中身を切り替える）：写真 → 数値 → 確認 ===== */
+function selLabel() { return S.sel.length === 1 ? nf(S.sel[0]) : nf(S.sel[0]) + ' ほか' + (S.sel.length - 1) + '枚'; }
+let stepIdx = 0;
+function go(panel) {
+  const hasVal = !!(S.stage && S.stage.unit);
+  const order = hasVal ? ['photo', 'value', 'confirm'] : ['photo', 'confirm'];
+  const idx = ['stage', 'photo', 'value', 'confirm'].indexOf(panel);
+  document.querySelector('#flow .mcard').classList.toggle('back', idx < stepIdx);   // 戻るときは逆向きに動かす
+  stepIdx = idx;
+  const head = { stage: ['Stage', '工程を選ぶ'], photo: ['Photo', '写真を撮る'], value: ['Value', '数値を入れる'], confirm: ['Confirm', '内容を確認'] }[panel];
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + panel));
+  $('flowEyebrow').textContent = head[0]; $('flowTitle').textContent = head[1];
+  $('flowSub').textContent = panel === 'stage' ? '右上の数字は、今年記録した圃場の数です' : selLabel() + ' ｜ ' + S.stage.name;
+  $('flowSteps').innerHTML = panel === 'stage' ? '' : order.map(p => '<i class="' + (order.indexOf(p) <= order.indexOf(panel) ? 'on' : '') + '"></i>').join('');
+  openOv('flow');
+}
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
 
 /* 撮影 */
 function renderPhotos() {
@@ -786,9 +884,8 @@ $('sendBtn').addEventListener('click', async () => {
     photos: S.photos.map(p => ({ shot: p.shot, data: p.data })) } };
   try { await queue.put(item); } catch (e) { done('ng', '保存できませんでした', '端末の空き容量を確認してください'); return; }
   if (S.value != null) store.set('lastValue.' + S.stage.stage_id, S.value);
-  const idx = S.master.stages.indexOf(S.stage);
-  S.sel.forEach(f => { if (S.progress[f] == null || idx > S.progress[f]) S.progress[f] = idx; });
-  store.set('progress', S.progress);
+  S.sel.forEach(f => addCount(f, String(S.stage.stage_id), 1));   // ピンの色と回数にすぐ反映する
+  saveCounts();
   await flush();
   const left = (await queue.all()).some(q => q.id === item.id);
   const what = label.stage + ' ｜ ' + (label.fields.length === 1 ? nf(label.fields[0]) : label.fields.length + '枚');
@@ -805,7 +902,7 @@ function done(kind, big, msg, keep) {
   const el = $('done'); el.className = 'open ' + kind;
   $('doneIcon').innerHTML = ICON[kind]; $('doneBig').textContent = big; $('doneMsg').textContent = msg;
   if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? 200 : [120, 80, 120]);
-  if (kind !== 'ng' && !keep) { closeOv('flow'); S.sel = []; S.stage = null; S.photos = []; S.value = null; renderSel(); }
+  if (kind !== 'ng' && !keep) { closeOv('flow'); S.sel = []; S.photos = []; S.value = null; renderAll(); }   // 工程は選んだまま残す
   clearTimeout(doneTimer); doneTimer = setTimeout(() => el.classList.remove('open'), 2500);
 }
 $('done').addEventListener('click', () => $('done').classList.remove('open'));
@@ -837,7 +934,7 @@ $('mineList').addEventListener('click', async e => {
   b.disabled = true;
   try {
     const j = await api('cancel', { record_id: b.dataset.id });
-    if (j.ok) { done('ok', '取り消しました', '記録は残り、取消の印が付きます', true); loadMaster(); }
+    if (j.ok) { done('ok', '取り消しました', '記録は残り、取消の印が付きます', true); loadMaster().then(renderAll); }
     else toast(j.error === 'expired' ? '24時間を過ぎたため取り消せません' : '取り消せませんでした');
   } catch (err) { toast('通信できませんでした'); }
   openMine();
@@ -849,11 +946,13 @@ async function start() {
   $('who').hidden = false; $('whoName').textContent = S.user ? S.user.name : '';
   updateBadge();
   const had = !!S.master;
-  if (had) { initMap(); renderSel(); }
+  if (had) { restoreStage(); initMap(); renderAll(); }
   await loadMaster();
   if (!S.token) return;
   if (!S.master) { toast('圃場マスタを読み込めませんでした。電波のある場所で開き直してください'); return; }
-  if (!had) { initMap(); renderSel(); }
+  if (!had) { restoreStage(); initMap(); }
+  renderAll();                      // 読み直した記録でピンの色を更新する
+  if (!S.stage) openStage();        // 初回は先に工程を選ぶ
   flush();
 }
 start();
