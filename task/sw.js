@@ -1,6 +1,6 @@
 // 稲作作業記録：画面を端末に保存し、圏外でも開けるようにする。
 // GAS との通信と地図タイルは保存しない（記録の一時保存は index.html 側の IndexedDB が行う）。
-const CACHE = 'task-v4';
+const CACHE = 'task-v5';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'GrAInY_logo.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
