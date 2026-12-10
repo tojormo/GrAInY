@@ -85,6 +85,8 @@ header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padd
 @keyframes mepulse{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
 #legend{position:absolute;left:10px;bottom:30px;z-index:400;max-width:calc(100% - 80px);display:flex;flex-wrap:wrap;gap:6px 14px;background:rgba(255,255,255,.96);padding:8px 12px;border-radius:var(--r);box-shadow:var(--sh-2);font-size:12px;pointer-events:none}
 #legend:empty{display:none}
+#legend .lg-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;width:100%}
+#legend .lg-h{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--mute)}
 .legend-item{display:flex;align-items:center;gap:6px;color:var(--text);font-weight:600}
 .legend-dot{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line2);flex-shrink:0}
 
@@ -279,7 +281,7 @@ dl.sum dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);word-break:br
   </div>
   <div class="acts" id="selActs" hidden>
     <button type="button" class="btn ghost side" id="clearBtn">解除</button>
-    <button type="button" class="btn" id="fieldNext"><svg class="i" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 015.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>写真を撮る</button>
+    <button type="button" class="btn" id="fieldNext"><svg class="i" viewBox="0 0 24 24"><path d="M5 19l1-4L16.5 4.5a2.1 2.1 0 013 3L9 18z"/><path d="M14.5 6.5l3 3"/></svg>作業を記録する</button>
   </div>
 </div>
 
@@ -567,18 +569,33 @@ function varietyOf(f) {
 // 選択中の工程を、その圃場で今年何回記録したか
 function countOf(k) { return S.stage && S.counts[k] ? (S.counts[k][String(S.stage.stage_id)] || 0) : 0; }
 
-// 回数（2回以上）を円の中に書けるピン。Canvas に直接描くので、ピンが増えても DOM は増えない。
+// 担当者はピンの形で示す（色は工程の進み具合に使うため）。圃場マスタに出てくる順に ●■◆▲ を割り当てる。
+const SHAPES = [
+  '<circle cx="8" cy="8" r="6"/>', '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/>',
+  '<path d="M8 1l7 7-7 7-7-7z"/>', '<path d="M8 1.5l7 12.5H1z"/>'
+];
+let staffList = [];
+function staffOf(f) { return f['担当者'] || ''; }
+function shapeOf(f) { return Math.max(0, staffList.indexOf(staffOf(f))) % SHAPES.length; }
+
+// 担当者の形で描き、回数（2回以上）を中に書けるピン。Canvas に直接描くので、ピンが増えても DOM は増えない。
 const Pin = L.CircleMarker.extend({
   _updatePath() {
-    const r = this._renderer;
-    r._updateCircle(this);
+    const r = this._renderer, ctx = r._ctx;
+    if (!r._drawing || !ctx || this._empty()) return;
+    const p = this._point, s = Math.max(Math.round(this._radius), 1), sh = this.options.shape || 0;
+    ctx.beginPath();
+    if (sh === 1) { const a = s * 0.92; ctx.rect(p.x - a, p.y - a, a * 2, a * 2); }
+    else if (sh === 2) { const a = s * 1.25; ctx.moveTo(p.x, p.y - a); ctx.lineTo(p.x + a, p.y); ctx.lineTo(p.x, p.y + a); ctx.lineTo(p.x - a, p.y); ctx.closePath(); }
+    else if (sh === 3) { const a = s * 1.2; ctx.moveTo(p.x, p.y - a); ctx.lineTo(p.x + a, p.y + a * 0.8); ctx.lineTo(p.x - a, p.y + a * 0.8); ctx.closePath(); }
+    else ctx.arc(p.x, p.y, s, 0, Math.PI * 2, false);
+    r._fillStroke(ctx, this);
     const n = this.options.count;
-    if (!(n > 1) || !r._drawing || !r._ctx || this._empty()) return;
-    const ctx = r._ctx;
+    if (!(n > 1)) return;
     ctx.save();
     ctx.font = '800 12px Inter, "Noto Sans JP", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(n > 9 ? '9+' : String(n), this._point.x, this._point.y + 0.5);
+    ctx.fillText(n > 9 ? '9+' : String(n), p.x, p.y + (sh === 3 ? 2.5 : 0.5));
     ctx.restore();
   }
 });
@@ -614,11 +631,14 @@ function initMap() {
   map.addControl(new LocCtl());
   L.control.zoom({ position: 'bottomright' }).addTo(map);
 
+  staffList = [];
+  S.master.fields.forEach(f => { const s = staffOf(f); if (staffList.indexOf(s) < 0) staffList.push(s); });
+  staffList.sort((x, y) => (x === '') - (y === ''));   // 担当なしは最後
   const pts = [];
   S.master.fields.forEach(f => {
     if (f.latitude == null || f.longitude == null) return;
     const ll = L.latLng(f.latitude, f.longitude); pts.push(ll);
-    const dot = new Pin(ll, { radius: 8, color: '#0b2a5b', weight: 2, fillColor: '#ffffff', fillOpacity: 1 }).addTo(map);
+    const dot = new Pin(ll, { radius: 8, color: '#0b2a5b', weight: 2, fillColor: '#ffffff', fillOpacity: 1, shape: shapeOf(f) }).addTo(map);
     dot.on('click', () => onPin(f));
     pins[f['圃場名']] = { f: f, dot: dot, ll: ll, tip: null, tipSel: false, on: false };
   });
@@ -686,9 +706,11 @@ function syncLabel(k, sel, bounds) {
 }
 function syncLabels() { const b = map.getBounds(); Object.keys(pins).forEach(k => syncLabel(k, S.sel.indexOf(k) >= 0, b)); }
 function renderLegend() {
-  $('legend').innerHTML = !S.stage ? '' :
-    '<span class="legend-item"><span class="legend-dot" style="background:#fff;box-shadow:0 0 0 2px #0b2a5b"></span>未記録</span>' +
-    '<span class="legend-item"><span class="legend-dot" style="background:#0b2a5b"></span>記録済（数字は回数）</span>';
+  const ico = (i, fill) => '<svg viewBox="0 0 16 16" width="14" height="14" style="flex:0 0 auto"><g fill="' + (fill ? '#0b2a5b' : '#fff') + '" stroke="#0b2a5b" stroke-width="1.6" stroke-linejoin="round">' + SHAPES[i] + '</g></svg>';
+  const staff = staffList.map((s, i) => '<span class="legend-item">' + ico(i % SHAPES.length, true) + esc(s || '担当なし') + '</span>').join('');
+  $('legend').innerHTML = !S.master ? '' :
+    '<span class="lg-row"><span class="lg-h">担当</span>' + staff + '</span>' +
+    (S.stage ? '<span class="lg-row"><span class="lg-h">記録</span><span class="legend-item">' + ico(0, false) + '未</span><span class="legend-item">' + ico(0, true) + '済（数字は回数）</span></span>' : '');
 }
 
 function onPin(f) {
@@ -706,7 +728,7 @@ function renderSelBar() {
   const c = n === 1 ? countOf(S.sel[0]) : 0;
   $('selCount').hidden = n < 2 && c === 0;
   $('selCount').textContent = n >= 2 ? n + '枚を一括' : '記録済 ' + c + '回';
-  $('selEyebrow').textContent = n === 0 ? 'Field' : 'Field ｜ ' + (varietyOf(pins[S.sel[0]].f) || '品種未設定');
+  $('selEyebrow').textContent = n === 0 ? 'Field' : (varietyOf(pins[S.sel[0]].f) || '品種未設定') + ' ｜ 担当 ' + (staffOf(pins[S.sel[0]].f) || 'なし');
   $('selName').textContent = n === 0 ? '' : S.sel.map(nf).join('、');
   if (map && selShown !== (n > 0)) {            // シートの高さが変わったときだけ地図の大きさを取り直す
     selShown = n > 0;
@@ -721,7 +743,7 @@ function renderSel() { paintAll(); renderSelBar(); }
 function renderAll() { paintAll(); renderSelBar(); renderStageBtn(); renderLegend(); }
 $('clearBtn').addEventListener('click', () => { const was = S.sel; S.sel = []; was.forEach(paint); renderSelBar(); });
 $('fieldNext').addEventListener('click', () => {
-  if (!S.stage) { openStage(); return; }
+  if (!S.stage) { openStage(true); return; }
   S.photos = []; S.value = null;
   $('guide').textContent = S.stage.guide || '作業のようすを撮る';
   renderPhotos(); go('photo');
@@ -736,8 +758,8 @@ function renderStageBtn() {
   $('stageStat').hidden = !S.stage;
   if (S.stage) $('stageStat').textContent = '記録済 ' + stageDone(S.stage) + '／' + Object.keys(pins).length;
 }
-$('stageBtn').addEventListener('click', openStage);
-function openStage() {
+$('stageBtn').addEventListener('click', () => openStage(false));
+function renderStageGrid() {
   const total = Object.keys(pins).length;
   $('stageGrid').innerHTML = S.master.stages.map((s, i) => {
     const cur = S.stage && String(S.stage.stage_id) === String(s.stage_id);
@@ -746,7 +768,11 @@ function openStage() {
       '<span class="no">' + esc(s.stage_id) + '</span><span class="nm">' + esc(s.name) + '</span>' +
       '<span class="un">' + CAMI + (s.unit ? '写真 ＋ ' + esc(s.unit) : '写真のみ') + '</span></button>';
   }).join('');
-  $('stageBack').hidden = !S.stage;
+}
+// atStart: 開いた直後の最初の画面として出すとき。工程を選ぶまで地図には進めない。
+function openStage(atStart) {
+  renderStageGrid();
+  $('stageBack').hidden = atStart === true || !S.stage;
   go('stage');
 }
 $('stageGrid').addEventListener('click', e => {
@@ -768,7 +794,7 @@ function go(panel) {
   const head = { stage: ['Stage', '工程を選ぶ'], photo: ['Photo', '写真を撮る'], value: ['Value', '数値を入れる'], confirm: ['Confirm', '内容を確認'] }[panel];
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + panel));
   $('flowEyebrow').textContent = head[0]; $('flowTitle').textContent = head[1];
-  $('flowSub').textContent = panel === 'stage' ? '右上の数字は、今年記録した圃場の数です' : selLabel() + ' ｜ ' + S.stage.name;
+  $('flowSub').textContent = panel === 'stage' ? '作業を選ぶと地図に進みます' : selLabel() + ' ｜ ' + S.stage.name;
   $('flowSteps').innerHTML = panel === 'stage' ? '' : order.map(p => '<i class="' + (order.indexOf(p) <= order.indexOf(panel) ? 'on' : '') + '"></i>').join('');
   openOv('flow');
 }
@@ -946,13 +972,13 @@ async function start() {
   $('who').hidden = false; $('whoName').textContent = S.user ? S.user.name : '';
   updateBadge();
   const had = !!S.master;
-  if (had) { restoreStage(); initMap(); renderAll(); }
+  // 開いたら最初に工程を選び、それから地図へ進む。記録を送ったあとは地図に戻る（同じ工程で圃場を順に回るため）。
+  if (had) { restoreStage(); initMap(); renderAll(); openStage(true); }
   await loadMaster();
   if (!S.token) return;
   if (!S.master) { toast('圃場マスタを読み込めませんでした。電波のある場所で開き直してください'); return; }
-  if (!had) { restoreStage(); initMap(); }
-  renderAll();                      // 読み直した記録でピンの色を更新する
-  if (!S.stage) openStage();        // 初回は先に工程を選ぶ
+  if (!had) { restoreStage(); initMap(); renderAll(); openStage(true); }
+  else { renderAll(); if ($('p-stage').classList.contains('on') && $('flow').classList.contains('open')) renderStageGrid(); }   // 読み直した記録で色と件数を更新する
   flush();
 }
 start();
