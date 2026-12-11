@@ -82,8 +82,6 @@ header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padd
 @keyframes mepulse{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
 #legend{position:absolute;left:10px;bottom:30px;z-index:400;max-width:calc(100% - 80px);display:flex;flex-wrap:wrap;gap:6px 14px;background:rgba(255,255,255,.96);padding:8px 12px;border-radius:var(--r);box-shadow:var(--sh-2);font-size:12px;pointer-events:none}
 #legend:empty{display:none}
-#legend .lg-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;width:100%}
-#legend .lg-h{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--mute)}
 .legend-item{display:flex;align-items:center;gap:6px;color:var(--text);font-weight:600}
 .legend-dot{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line2);flex-shrink:0}
 
@@ -721,11 +719,10 @@ function syncLabel(k) {
 }
 function syncLabels() { Object.keys(pins).forEach(syncLabel); }
 function renderLegend() {
-  const ico = (i, fill) => '<svg viewBox="0 0 16 16" width="14" height="14" style="flex:0 0 auto"><g fill="' + (fill ? '#0b2a5b' : '#fff') + '" stroke="#0b2a5b" stroke-width="1.6" stroke-linejoin="round">' + SHAPES[i] + '</g></svg>';
-  const staff = staffList.map((s, i) => '<span class="legend-item">' + ico(i % SHAPES.length, true) + esc(s || '担当なし') + '</span>').join('');
-  $('legend').innerHTML = !S.master ? '' :
-    '<span class="lg-row"><span class="lg-h">担当</span>' + staff + '</span>' +
-    (S.stage ? '<span class="lg-row"><span class="lg-h">記録</span><span class="legend-item">' + ico(0, false) + '未</span><span class="legend-item">' + ico(0, true) + '済（数字は回数）</span></span>' : '');
+  const ico = fill => '<svg viewBox="0 0 16 16" width="14" height="14" style="flex:0 0 auto"><g fill="' + (fill ? '#0b2a5b' : '#fff') + '" stroke="#0b2a5b" stroke-width="1.6">' + SHAPES[0] + '</g></svg>';
+  // 担当者の凡例は出さない（形の意味は、圃場を選ぶと下のシートに担当者名で出る）
+  $('legend').innerHTML = !S.stage ? '' :
+    '<span class="legend-item">' + ico(false) + '未記録</span><span class="legend-item">' + ico(true) + '記録済（数字は回数）</span>';
 }
 
 function onPin(f) {
