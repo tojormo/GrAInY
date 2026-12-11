@@ -46,10 +46,10 @@ svg.i{width:20px;height:20px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-
 
 /* ===== ヘッダー（表示のみ） ===== */
 header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;display:flex;align-items:center;gap:12px;background:var(--paper);border-bottom:1px solid var(--line);z-index:700}
-.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:0 0 auto}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:0 1 auto}
 .brand img{height:22px;width:auto;display:block}
 .brand .sep{width:1px;height:26px;background:var(--line)}
-.brand .ttl{font-size:15px;font-weight:800;line-height:1.2;white-space:nowrap;color:var(--ink)}
+.brand .ttl{min-width:0;border:0;background:none;padding:6px 0;text-align:left;font-size:17px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 .brand .ttl small{display:block;font-size:10px;font-weight:600;color:var(--mute);letter-spacing:.14em}
 .hd .sp{flex:1 1 auto}
 .who{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:13px;font-weight:700;color:var(--ink2);max-width:9em;white-space:nowrap;overflow:hidden}
@@ -67,9 +67,6 @@ header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padd
 .leaflet-control-layers-toggle{width:48px!important;height:48px!important}
 .leaflet-control-attribution{border-radius:var(--r-s) 0 0 0;font-size:10px}
 .leaflet-bottom.leaflet-right{margin-bottom:18px}
-.leaflet-tooltip.flabel{background:rgba(255,255,255,.95);border:0;border-radius:999px;box-shadow:0 1px 4px rgba(16,34,66,.28);color:var(--ink);font-family:var(--font);font-size:12px;font-weight:700;line-height:1.2;padding:2px 8px;white-space:nowrap;font-feature-settings:"tnum"}
-.leaflet-tooltip.flabel::before{display:none}
-.leaflet-tooltip.flabel.sel{background:var(--ink);color:#fff;font-size:14px;font-weight:800;padding:3px 10px;box-shadow:0 2px 6px rgba(11,42,91,.35);z-index:1}
 .lblctl button{position:relative;display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border:0;background:var(--paper);font-size:13px;font-weight:700;color:var(--ink)}
 .lblctl button::before{content:"";width:30px;height:18px;border-radius:999px;background:var(--line2);transition:background .2s}
 .lblctl button::after{content:"";position:absolute;left:16px;top:17px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
@@ -91,21 +88,16 @@ header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padd
 .legend-dot{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line2);flex-shrink:0}
 
 /* ===== 選択中の圃場（地図の下に常に出るシート） ===== */
-#selbar{flex:0 0 auto;position:relative;z-index:650;margin-top:-18px;padding:18px 16px 14px;background:var(--paper);border-radius:var(--r-l) var(--r-l) 0 0;box-shadow:0 -8px 30px rgba(16,34,66,.18);display:flex;flex-direction:column;gap:var(--gap)}
-#selbar::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:999px;background:var(--line2)}
-.stagebtn{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:8px 14px 8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);text-align:left}
-.stagebtn .ico{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
-.stagebtn .ico svg.i{width:22px;height:22px}
-.stagebtn .txt{min-width:0;flex:1 1 auto;display:flex;flex-direction:column}
-.stagebtn .nm{font-size:20px;font-weight:800;line-height:1.2;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stagebtn > svg.i{color:var(--ink2)}
-.stagebtn:active{background:var(--tint)}
-.sel-h{display:flex;align-items:center;gap:10px;min-height:44px}
-.sel-h .pinico{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--ink);display:grid;place-items:center}
-.sel-h .pinico svg.i{width:22px;height:22px}
+#selbar{flex:0 0 auto;position:relative;z-index:650;margin-top:-14px;padding:14px 14px 8px;background:var(--paper);border-radius:var(--r-l) var(--r-l) 0 0;box-shadow:0 -4px 16px rgba(16,34,66,.14)}
+#selbar::before{content:"";position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:999px;background:var(--line2)}
+.sel-h{display:flex;align-items:center;gap:10px;min-height:52px}
 .sel-h .txt{min-width:0;flex:1 1 auto}
-.sel-h .t{font-size:22px;font-weight:800;line-height:1.2;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-feature-settings:"tnum"}
-.sel-h .hint{font-size:17px;font-weight:700;color:var(--ink2)}
+.sel-h .t{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;line-height:1.2;color:var(--ink);white-space:nowrap;overflow:hidden;font-feature-settings:"tnum"}
+.sel-h .t .pill{font-size:11px;padding:1px 8px}
+.sel-h .meta{font-size:11px;font-weight:600;color:var(--ink2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-feature-settings:"tnum"}
+.sel-h .hint{font-size:15px;font-weight:700;color:var(--ink2)}
+.btn.sm{flex:0 0 auto;min-height:52px;padding:0 18px;font-size:16px;gap:6px}
+.btn.sm svg.i{width:18px;height:18px}
 .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--tint);color:var(--ink);font-feature-settings:"tnum";white-space:nowrap}
 .pill.warn{background:var(--accent);color:#fff}
 .pill.off{background:var(--bg);color:var(--mute)}
@@ -122,14 +114,14 @@ header.hd{flex:0 0 auto;height:calc(var(--hd-h) + env(safe-area-inset-top));padd
 .acts{display:flex;gap:var(--gap)}
 
 /* ===== 下部固定ナビ ===== */
-nav.bnav{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,1fr);height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--paper);border-top:1px solid var(--line);z-index:700}
+nav.bnav{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--paper);border-top:1px solid var(--line);z-index:700}
 .bnav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;font-size:11px;font-weight:700;color:var(--mute);padding:0}
 .bnav button svg.i{width:24px;height:24px}
 .bnav button.on{color:var(--ink)}
 .bnav button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--ink)}
 
 /* ===== シート（viewer2 のモーダルと同じ作り：見出し固定・本文だけスクロール） ===== */
-.ov{display:flex;visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s .28s;position:fixed;top:0;left:0;width:100%;height:100vh;height:100dvh;background:rgba(16,28,52,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:9000;justify-content:center;align-items:flex-end}
+.ov{display:flex;visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s .28s;position:fixed;top:0;left:0;width:100%;height:100vh;height:100dvh;background:rgba(16,28,52,.55);z-index:9000;justify-content:center;align-items:flex-end}
 .ov.open{visibility:visible;opacity:1;transition:opacity .2s}
 .ov .mcard{transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .ov.open .mcard{transform:none}
@@ -240,7 +232,7 @@ dl.sum dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);word-break:br
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* トースト */
-#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 150px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:9500;background:var(--text);color:#fff;font-size:15px;font-weight:600;padding:12px 20px;border-radius:999px;box-shadow:var(--sh-2);transition:opacity .2s,transform .2s;width:max-content;max-width:calc(100% - 32px);text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:9500;background:var(--text);color:#fff;font-size:15px;font-weight:600;padding:12px 20px;border-radius:999px;box-shadow:var(--sh-2);transition:opacity .2s,transform .2s;width:max-content;max-width:calc(100% - 32px);text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
@@ -250,7 +242,7 @@ dl.sum dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);word-break:br
   <div class="brand">
     <img src="GrAInY_logo.png" alt="GrAInY">
     <span class="sep"></span>
-    <div class="ttl"><small>WORK LOG</small>作業記録</div>
+    <button type="button" class="ttl" id="hdStage" aria-label="工程を選び直す"><small id="hdStat">工程</small><span id="hdStageName">工程を選ぶ</span></button>
   </div>
   <span class="sp"></span>
   <span id="queueBadge" hidden>未送信<b id="queueN">0</b></span>
@@ -264,29 +256,19 @@ dl.sum dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);word-break:br
 
 <!-- 選択中の圃場 -->
 <div id="selbar">
-  <button type="button" class="stagebtn" id="stageBtn">
-    <span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 13l8 4.5 8-4.5"/></svg></span>
-    <span class="txt"><span class="eyebrow">工程</span><span class="nm" id="stageName">工程を選ぶ</span></span>
-    <span class="pill" id="stageStat" hidden></span>
-    <svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-  </button>
   <div class="sel-h">
-    <div class="pinico"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></div>
     <div class="txt">
-      <div class="eyebrow" id="selEyebrow">Field</div>
       <div class="hint" id="selHint">圃場のピンをタップ</div>
-      <div class="t" id="selName" hidden></div>
+      <div class="t" id="selT" hidden><span id="selName"></span><span class="pill" id="selCnt" hidden></span></div>
+      <div class="meta" id="selMeta" hidden></div>
     </div>
-    <span class="pill" id="selCount" hidden></span>
-  </div>
-  <div class="acts" id="selActs" hidden>
-    <button type="button" class="btn ghost side" id="clearBtn">解除</button>
-    <button type="button" class="btn" id="fieldNext"><svg class="i" viewBox="0 0 24 24"><path d="M5 19l1-4L16.5 4.5a2.1 2.1 0 013 3L9 18z"/><path d="M14.5 6.5l3 3"/></svg>作業を記録する</button>
+    <button type="button" class="btn sm" id="fieldNext" hidden><svg class="i" viewBox="0 0 24 24"><path d="M5 19l1-4L16.5 4.5a2.1 2.1 0 013 3L9 18z"/><path d="M14.5 6.5l3 3"/></svg>作業を記録する</button>
   </div>
 </div>
 
 <nav class="bnav" aria-label="メインメニュー">
   <button type="button" class="on" id="navMap"><svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>記録</button>
+  <button type="button" id="navStage"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 13l8 4.5 8-4.5"/></svg>工程</button>
   <button type="button" id="navMine"><svg class="i" viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h12"/><circle cx="4" cy="7" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="17" r="1"/></svg>自分の記録</button>
   <button type="button" id="navFit"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>全体表示</button>
 </nav>
@@ -600,13 +582,46 @@ const Pin = L.CircleMarker.extend({
   }
 });
 
+// 圃場名ラベルも Canvas に描く（DOM の要素を作らないので、圃場が増えても地図の動きが重くならない）
+const LBL_FONT = '700 12px Inter, "Noto Sans JP", sans-serif', LBL_FONT_SEL = '800 14px Inter, "Noto Sans JP", sans-serif';
+const textWidth = (() => { const c = document.createElement('canvas').getContext('2d'); return (t, font) => { c.font = font; return c.measureText(t).width; }; })();
+const Label = L.CircleMarker.extend({
+  options: { interactive: false, radius: 0, stroke: false, fill: false, show: false, sel: false, text: '', dy: 14 },
+  _size() {
+    const o = this.options, font = o.sel ? LBL_FONT_SEL : LBL_FONT;
+    if (this._key !== o.text + font) { this._key = o.text + font; this._w = Math.ceil(textWidth(o.text, font)) + (o.sel ? 20 : 16); }
+    return { w: this._w, h: o.sel ? 22 : 18 };
+  },
+  _updateBounds() {
+    const p = this._point, s = this._size(), dy = this.options.dy;
+    this._pxBounds = new L.Bounds([p.x - s.w / 2 - 3, p.y + dy - 3], [p.x + s.w / 2 + 3, p.y + dy + s.h + 3]);
+  },
+  _empty() { return !this.options.show || !this._renderer._bounds.intersects(this._pxBounds); },
+  _containsPoint() { return false; },
+  _updatePath() {
+    const r = this._renderer, ctx = r._ctx;
+    if (!r._drawing || !ctx || this._empty()) return;
+    const o = this.options, s = this._size(), x = this._point.x - s.w / 2, y = this._point.y + o.dy, rad = s.h / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y); ctx.arcTo(x + s.w, y, x + s.w, y + s.h, rad); ctx.arcTo(x + s.w, y + s.h, x, y + s.h, rad);
+    ctx.arcTo(x, y + s.h, x, y, rad); ctx.arcTo(x, y, x + s.w, y, rad); ctx.closePath();
+    ctx.fillStyle = o.sel ? '#0b2a5b' : 'rgba(255,255,255,.95)'; ctx.fill();
+    ctx.font = o.sel ? LBL_FONT_SEL : LBL_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = o.sel ? '#ffffff' : '#0b2a5b';
+    ctx.fillText(o.text, this._point.x, y + s.h / 2 + 0.5);
+    ctx.restore();
+  }
+});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { Object.keys(pins).forEach(k => { pins[k].lab._key = null; pins[k].lab.redraw(); }); });   // フォントが届いたら幅を測り直す
+
 function initMap() {
   if (map) { map.remove(); map = null; meMarker = null; Object.keys(pins).forEach(k => delete pins[k]); }
   // ピンは Canvas にまとめて描く。tolerance でタップ判定を見た目より広げる（半径8 → 約23px）。
   map = L.map('map', { zoomControl: false, doubleClickZoom: false, preferCanvas: true, renderer: L.canvas({ tolerance: 14, padding: 0.3 }) })
     .setView([CONFIG.DEFAULT_LAT, CONFIG.DEFAULT_LNG], 14);
-  const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 21, updateWhenZooming: false, attribution: '&copy; OpenStreetMap' });
-  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, maxZoom: 21, updateWhenZooming: false, attribution: 'Tiles &copy; Esri' }).addTo(map);
+  const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 21, updateWhenZooming: false, crossOrigin: 'anonymous', attribution: '&copy; OpenStreetMap' });
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, maxZoom: 21, updateWhenZooming: false, crossOrigin: 'anonymous', attribution: 'Tiles &copy; Esri' }).addTo(map);
   L.control.layers({ '衛星写真': sat, '標準地図': osm }, null, { position: 'topright' }).addTo(map);
 
   // 圃場名ラベルの表示切替
@@ -640,11 +655,13 @@ function initMap() {
     const ll = L.latLng(f.latitude, f.longitude); pts.push(ll);
     const dot = new Pin(ll, { radius: 8, color: '#0b2a5b', weight: 2, fillColor: '#ffffff', fillOpacity: 1, shape: shapeOf(f) }).addTo(map);
     dot.on('click', () => onPin(f));
-    pins[f['圃場名']] = { f: f, dot: dot, ll: ll, tip: null, tipSel: false, on: false };
+    pins[f['圃場名']] = { f: f, dot: dot, ll: ll, lab: null };
   });
+  // ラベルはピンより後に足して、ピンの上に重ねて描く
+  Object.keys(pins).forEach(k => { pins[k].lab = new Label(pins[k].ll, { text: nf(k) }).addTo(map); });
   allBounds = pts.length ? L.latLngBounds(pts) : null;
   if (allBounds) map.fitBounds(allBounds, { padding: [30, 30] });   // 開いたときは圃場全体を表示する
-  map.on('moveend', syncLabels);
+  map.on('zoomend', syncLabels);
   if (gpsFlag()) startGps(false);   // このセッションで一度オンにしていれば続ける
 }
 $('navFit').addEventListener('click', () => { if (map && allBounds) map.fitBounds(allBounds, { padding: [30, 30] }); });
@@ -683,28 +700,26 @@ function stopGps() {
 
 /* ピンとラベルの描画：変わったピンだけを塗り直す */
 function paint(k) {
-  const p = pins[k], sel = S.sel.indexOf(k) >= 0, c = countOf(k);
+  const p = pins[k], sel = S.sel[0] === k, c = countOf(k);
   p.dot.options.count = c;
   p.dot.setStyle(sel ? { color: '#ffffff', weight: 4, fillColor: '#3a78c9' }
                : c > 0 ? { color: '#ffffff', weight: 2, fillColor: '#0b2a5b' }
                        : { color: '#0b2a5b', weight: 2, fillColor: '#ffffff' });
   p.dot.setRadius(sel ? 12 : (c > 1 ? 10 : 8));
   if (sel) p.dot.bringToFront();
-  syncLabel(k, sel);
+  syncLabel(k);
 }
 function paintAll() { if (map) Object.keys(pins).forEach(paint); }
-// ラベル（DOM）は、選択中の圃場と、拡大時に画面内にある圃場にだけ付ける
-function syncLabel(k, sel, bounds) {
-  const p = pins[k];
-  const want = sel || (labelsOn && map.getZoom() >= CONFIG.LABEL_ZOOM && (bounds || map.getBounds()).contains(p.ll));
-  if (p.tip && (!want || p.tipSel !== sel)) { map.removeLayer(p.tip); p.tip = null; }
-  if (want && !p.tip) {
-    p.tip = L.tooltip({ permanent: true, direction: 'bottom', offset: [0, 8], className: 'flabel' + (sel ? ' sel' : ''), interactive: false })
-      .setLatLng(p.ll).setContent(esc(nf(k)));
-    map.addLayer(p.tip); p.tipSel = sel;
-  }
+// ラベルは、選択中の圃場と、拡大時（ズーム16以上）に出す
+function syncLabel(k) {
+  const lab = pins[k].lab, o = lab.options, sel = S.sel[0] === k;
+  const show = sel || (labelsOn && map.getZoom() >= CONFIG.LABEL_ZOOM), dy = sel ? 19 : 14;
+  if (o.show === show && o.sel === sel && o.dy === dy) return;
+  o.show = show; o.sel = sel; o.dy = dy;
+  lab.redraw();
+  if (sel) lab.bringToFront();
 }
-function syncLabels() { const b = map.getBounds(); Object.keys(pins).forEach(k => syncLabel(k, S.sel.indexOf(k) >= 0, b)); }
+function syncLabels() { Object.keys(pins).forEach(syncLabel); }
 function renderLegend() {
   const ico = (i, fill) => '<svg viewBox="0 0 16 16" width="14" height="14" style="flex:0 0 auto"><g fill="' + (fill ? '#0b2a5b' : '#fff') + '" stroke="#0b2a5b" stroke-width="1.6" stroke-linejoin="round">' + SHAPES[i] + '</g></svg>';
   const staff = staffList.map((s, i) => '<span class="legend-item">' + ico(i % SHAPES.length, true) + esc(s || '担当なし') + '</span>').join('');
@@ -717,31 +732,22 @@ function onPin(f) {
   const name = f['圃場名'], here = map.latLngToContainerPoint(pins[name].ll), view = map.getBounds();
   const crowded = Object.keys(pins).some(k => k !== name && view.contains(pins[k].ll) && map.latLngToContainerPoint(pins[k].ll).distanceTo(here) < CONFIG.DENSE_PX);
   if (crowded && map.getZoom() < 19) { map.setView(pins[name].ll, Math.min(map.getZoom() + 2, 19)); toast('拡大しました。もう一度タップしてください'); return; }
-  const i = S.sel.indexOf(name);
-  if (i >= 0) S.sel.splice(i, 1); else S.sel.push(name);
+  const was = S.sel[0];
+  S.sel = was === name ? [] : [name];      // 圃場は1つずつ。別のピンを押すと選び直し、同じピンを押すと解除
+  if (was && was !== name) paint(was);
   paint(name); renderSelBar();
 }
-let selShown = false;
 function renderSelBar() {
-  const n = S.sel.length;
-  $('selHint').hidden = n > 0; $('selName').hidden = n === 0; $('selActs').hidden = n === 0;
-  const c = n === 1 ? countOf(S.sel[0]) : 0;
-  $('selCount').hidden = n < 2 && c === 0;
-  $('selCount').textContent = n >= 2 ? n + '枚を一括' : '記録済 ' + c + '回';
-  $('selEyebrow').textContent = n === 0 ? 'Field' : (varietyOf(pins[S.sel[0]].f) || '品種未設定') + ' ｜ 担当 ' + (staffOf(pins[S.sel[0]].f) || 'なし');
-  $('selName').textContent = n === 0 ? '' : S.sel.map(nf).join('、');
-  if (map && selShown !== (n > 0)) {            // シートの高さが変わったときだけ地図の大きさを取り直す
-    selShown = n > 0;
-    setTimeout(() => {
-      map.invalidateSize({ pan: false });        // 地図を動かさない（タップしたピンが指の下から逃げないように）
-      const k = S.sel[S.sel.length - 1];
-      if (k) { const over = map.latLngToContainerPoint(pins[k].ll).y - (map.getSize().y - 48); if (over > 0) map.panBy([0, over], { animate: false }); }   // シートに隠れるときだけ上へ寄せる
-    }, 0);
-  }
+  const k = S.sel[0];
+  $('selHint').hidden = !!k; $('selT').hidden = !k; $('selMeta').hidden = !k; $('fieldNext').hidden = !k;
+  if (!k) return;
+  const f = pins[k].f, c = countOf(k);
+  $('selName').textContent = nf(k);
+  $('selCnt').hidden = c === 0; $('selCnt').textContent = '記録済 ' + c + '回';
+  $('selMeta').textContent = (varietyOf(f) || '品種未設定') + ' ｜ 担当 ' + (staffOf(f) || 'なし');
 }
 function renderSel() { paintAll(); renderSelBar(); }
 function renderAll() { paintAll(); renderSelBar(); renderStageBtn(); renderLegend(); }
-$('clearBtn').addEventListener('click', () => { const was = S.sel; S.sel = []; was.forEach(paint); renderSelBar(); });
 $('fieldNext').addEventListener('click', () => {
   if (!S.stage) { openStage(true); return; }
   S.photos = []; S.value = null;
@@ -753,12 +759,13 @@ $('fieldNext').addEventListener('click', () => {
 const CAMI = '<svg class="i" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 015.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>';
 // その工程を今年1回以上記録した圃場の数
 function stageDone(s) { const id = String(s.stage_id); let n = 0; Object.keys(pins).forEach(k => { if (S.counts[k] && S.counts[k][id] > 0) n++; }); return n; }
+// 選択中の工程は、ヘッダーのタイトルの位置に出す（地図を広く使うため）
 function renderStageBtn() {
-  $('stageName').textContent = S.stage ? S.stage.name : '工程を選ぶ';
-  $('stageStat').hidden = !S.stage;
-  if (S.stage) $('stageStat').textContent = '記録済 ' + stageDone(S.stage) + '／' + Object.keys(pins).length;
+  $('hdStageName').textContent = S.stage ? S.stage.name : '工程を選ぶ';
+  $('hdStat').textContent = S.stage ? '工程 ｜ 記録済 ' + stageDone(S.stage) + '／' + Object.keys(pins).length : '工程';
 }
-$('stageBtn').addEventListener('click', () => openStage(false));
+$('hdStage').addEventListener('click', () => openStage(false));
+$('navStage').addEventListener('click', () => openStage(false));
 function renderStageGrid() {
   const total = Object.keys(pins).length;
   $('stageGrid').innerHTML = S.master.stages.map((s, i) => {
@@ -783,7 +790,7 @@ $('stageGrid').addEventListener('click', e => {
 });
 
 /* ===== 記録の流れ（シートの中身を切り替える）：写真 → 数値 → 確認 ===== */
-function selLabel() { return S.sel.length === 1 ? nf(S.sel[0]) : nf(S.sel[0]) + ' ほか' + (S.sel.length - 1) + '枚'; }
+function selLabel() { return nf(S.sel[0]); }
 let stepIdx = 0;
 function go(panel) {
   const hasVal = !!(S.stage && S.stage.unit);
@@ -914,7 +921,7 @@ $('sendBtn').addEventListener('click', async () => {
   saveCounts();
   await flush();
   const left = (await queue.all()).some(q => q.id === item.id);
-  const what = label.stage + ' ｜ ' + (label.fields.length === 1 ? nf(label.fields[0]) : label.fields.length + '枚');
+  const what = label.stage + ' ｜ ' + nf(label.fields[0]);
   if (left) done('hold', '端末に保存しました', 'つながったら自動で送ります');
   else done('ok', '記録しました', what);
 });
