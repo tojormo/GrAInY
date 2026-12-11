@@ -160,7 +160,9 @@ nav.bnav{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:c
 .guide .ico{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--ink);display:grid;place-items:center}
 .guide .ico svg.i{width:22px;height:22px}
 .guide p{margin:2px 0 0;font-size:18px;font-weight:700;line-height:1.45;color:var(--ink)}
-#thumbs{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+#thumbs{flex:1 1 auto;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--gap)}
+#thumbs.three .dbadge{font-size:11px;padding:2px 8px;left:6px;top:6px}
+#thumbs.three .thumb .re{right:6px;bottom:6px;padding:4px 8px}
 .thumb{position:relative;min-height:0;border:0;padding:0;border-radius:var(--r);box-shadow:var(--sh-1);background:var(--tint) center/cover no-repeat;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--ink2);font-size:13px;font-weight:700}
 .thumb > svg.i{width:32px;height:32px;color:var(--mute2)}
 .thumb.has > svg.i,.thumb.has .tap{display:none}
@@ -298,6 +300,7 @@ dl.sum dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);word-break:br
         <div id="thumbs">
           <button type="button" class="thumb" id="th0"><span class="dbadge">1枚目</span><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/></svg><span class="tap">タップで撮影</span><span class="re"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0113.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 01-13.7 5.7L4 16M4 20v-4h4"/></svg>撮り直す</span></button>
           <button type="button" class="thumb" id="th1"><span class="dbadge">2枚目・任意</span><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/></svg><span class="tap">タップで撮影</span><span class="re"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0113.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 01-13.7 5.7L4 16M4 20v-4h4"/></svg>撮り直す</span></button>
+          <button type="button" class="thumb" id="th2" hidden><span class="dbadge" id="th2Lbl"></span><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/></svg><span class="tap">タップで撮影</span><span class="re"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0113.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 01-13.7 5.7L4 16M4 20v-4h4"/></svg>撮り直す</span></button>
         </div>
       </div>
       <div class="mfoot">
@@ -316,6 +319,7 @@ dl.sum dd{margin:0;font-size:19px;font-weight:800;color:var(--ink);word-break:br
         <div class="chips" id="chips"></div>
       </div>
       <div class="mfoot">
+        <div class="hintline" id="valHint" hidden></div>
         <div class="acts">
           <button type="button" class="pm" id="minus" aria-label="減らす"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
           <button type="button" class="pm" id="plus" aria-label="増やす"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
@@ -416,7 +420,7 @@ const S = {
   token: store.get('token', null), user: store.get('user', null),
   master: store.get('master', null),
   counts: (c => (c && c.year === new Date().getFullYear() ? c.map : {}))(store.get('counts', null)),
-  sel: [], stage: null, photos: [], value: null, pos: null
+  sel: [], stage: null, photos: [], extra: null, value: null, pos: null
 };
 
 /* ===== シートの開閉・通知 ===== */
@@ -730,7 +734,7 @@ function renderSel() { paintAll(); renderSelBar(); }
 function renderAll() { paintAll(); renderSelBar(); renderStageBtn(); renderLegend(); }
 $('fieldNext').addEventListener('click', () => {
   if (!S.stage) { openStage(true); return; }
-  S.photos = []; S.value = null;
+  S.photos = []; S.extra = null; S.value = null; shotSlot = 0;
   $('guide').textContent = S.stage.guide || '作業のようすを撮る';
   renderPhotos(); go('photo');
 });
@@ -780,17 +784,21 @@ function go(panel) {
   stepIdx = idx;
   const head = { stage: ['Stage', '工程を選ぶ'], photo: ['Photo', '写真を撮る'], value: ['Value', '数値を入れる'], confirm: ['Confirm', '内容を確認'] }[panel];
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + panel));
-  $('flowEyebrow').textContent = head[0]; $('flowTitle').textContent = head[1];
+  $('flowEyebrow').textContent = head[0]; $('flowTitle').textContent = panel === 'value' && S.stage.unit === 'kg' ? '収量を入れる' : head[1];
   $('flowSub').textContent = panel === 'stage' ? '作業を選ぶと地図に進みます' : selLabel() + ' ｜ ' + S.stage.name;
   $('flowSteps').innerHTML = panel === 'stage' ? '' : order.map(p => '<i class="' + (order.indexOf(p) <= order.indexOf(panel) ? 'on' : '') + '"></i>').join('');
   openOv('flow');
 }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
 
-/* 撮影 */
+/* 撮影：1枚目は必須、2枚目は任意。stages シートの optional_shot 列に名前があれば、その写真（例：SPAD計）の枠を任意で足す。 */
+function extraShot() { return S.stage && S.stage.optional_shot ? String(S.stage.optional_shot) : ''; }
 function renderPhotos() {
-  [0, 1].forEach(i => {
-    const el = $('th' + i), p = S.photos[i];
+  const ex = extraShot();
+  $('thumbs').classList.toggle('three', !!ex);
+  $('th2').hidden = !ex; $('th2Lbl').textContent = ex + '・任意';
+  [[0, S.photos[0]], [1, S.photos[1]], [2, S.extra]].forEach(x => {
+    const el = $('th' + x[0]), p = x[1];
     el.classList.toggle('has', !!p);
     el.style.backgroundImage = p ? 'url(data:image/jpeg;base64,' + p.data + ')' : '';
   });
@@ -801,20 +809,22 @@ function renderPhotos() {
   $('photoHint').hidden = n > 0;
   $('th1').disabled = n === 0;
 }
-let shotSlot = 0;   // 次に撮る写真の位置（0 = 1枚目、1 = 2枚目）
+let shotSlot = 0;   // 次に撮る写真の位置（0 = 1枚目、1 = 2枚目、2 = 追加の任意写真）
 function shoot(slot) { shotSlot = slot; $('cam').click(); }
 $('shotBtn').addEventListener('click', () => shoot(S.photos.length === 0 ? 0 : 1));
 $('th0').addEventListener('click', () => shoot(0));
 $('th1').addEventListener('click', () => shoot(1));
+$('th2').addEventListener('click', () => shoot(2));
 $('cam').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
     const data = await compress(file);
-    const slot = Math.min(shotSlot, S.photos.length);
-    S.photos[slot] = { shot: String(slot + 1), data: data };
+    if (shotSlot === 2 && extraShot()) S.extra = { shot: extraShot(), data: data };      // 種別は列に書いた名前（ファイル名にも入る）
+    else { const slot = Math.min(shotSlot, S.photos.length); S.photos[slot] = { shot: String(slot + 1), data: data }; }
     renderPhotos();
   } catch (err) { toast('写真を読み込めませんでした。もう一度撮ってください'); }
 });
+function allPhotos() { return S.photos.concat(S.extra ? [S.extra] : []); }
 $('photoNext').addEventListener('click', () => { if (S.stage.unit) openValue(); else openConfirm(); });
 
 // 長辺 1280px・JPEG 75% に縮める。縮めると EXIF が消えるので、撮影日時だけ書き戻す。
@@ -850,22 +860,28 @@ function withExifDate(jpeg, d) {
 
 /* 数値（OS のキーボードは使わない） */
 function stepOf(unit) { return unit === 'kg' ? 10 : (unit === '袋' ? 0.5 : 1); }
+function valueRequired() { const v = S.stage && S.stage.value_required; return v === true || String(v).toUpperCase() === 'TRUE'; }
+// 収量（kg）の目安：圃場の面積から 10a あたり 450kg で見積もる。候補のチップに使うだけで、記録には入れない。
+function yieldGuess() { const a = Number(pins[S.sel[0]].f['面積_a']); return a > 0 ? Math.round(a * 45 / 10) * 10 : 0; }
 function openValue() {
-  const last = store.get('lastValue.' + S.stage.stage_id, null);
+  const last = store.get('lastValue.' + S.stage.stage_id, null), kg = S.stage.unit === 'kg', g = kg ? yieldGuess() : 0;
   $('valUnit').textContent = S.stage.unit;
-  const base = S.stage.unit === 'kg' ? [300, 400, 500] : (S.stage.unit === '袋' ? [1, 2, 3] : [20, 23, 25, 28]);
-  const vals = (last == null ? [] : [last]).concat(base.filter(v => v !== last));
-  $('chips').innerHTML = vals.map((v, i) => '<button type="button" class="chip" data-v="' + v + '">' + (i === 0 && last != null ? '<span class="w">前回</span>' : '') + v + '</button>').join('') +
-    '<button type="button" class="chip" data-v="">なし</button>';
+  const base = kg ? (g ? [g - 100, g, g + 100, g + 200].filter(v => v > 0) : [300, 400, 500]) : (S.stage.unit === '袋' ? [1, 2, 3] : [20, 23, 25, 28]);
+  const vals = (last == null || kg ? [] : [last]).concat(base.filter(v => kg || v !== last));   // 収量は圃場ごとに違うので、前回の値は出さない
+  $('chips').innerHTML = vals.map((v, i) => '<button type="button" class="chip" data-v="' + v + '">' + (i === 0 && last != null && !kg ? '<span class="w">前回</span>' : '') + v + '</button>').join('') +
+    (valueRequired() ? '' : '<button type="button" class="chip" data-v="">なし</button>');
   renderValue(); go('value');
 }
 function renderValue() {
   $('valNum').textContent = S.value == null ? '—' : String(S.value);
   document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.v === (S.value == null ? '' : String(S.value))));
+  const need = valueRequired() && S.value == null;     // 必須の工程は、入れるまで次へ進めない
+  $('valNext').disabled = need; $('valHint').hidden = !need;
+  $('valHint').textContent = S.stage.name + 'は、' + (S.stage.unit === 'kg' ? '収量' : '数値') + 'を入れると次へ進めます';
 }
 function bump(sign) {
-  const step = stepOf(S.stage.unit), last = store.get('lastValue.' + S.stage.stage_id, null);
-  if (S.value == null) S.value = last != null ? last : (sign > 0 ? step : 0);
+  const step = stepOf(S.stage.unit), kg = S.stage.unit === 'kg', last = kg ? null : store.get('lastValue.' + S.stage.stage_id, null);
+  if (S.value == null) S.value = last != null ? last : (kg && yieldGuess() ? yieldGuess() : (sign > 0 ? step : 0));
   else S.value = Math.max(0, Math.round((S.value + sign * step) * 10) / 10);
   renderValue();
 }
@@ -879,9 +895,9 @@ $('valNext').addEventListener('click', openConfirm);
 
 /* 確認・送信 */
 function openConfirm() {
-  $('prev').innerHTML = S.photos.map(p => '<div style="background-image:url(data:image/jpeg;base64,' + p.data + ')"></div>').join('');
+  $('prev').innerHTML = allPhotos().map(p => '<div style="background-image:url(data:image/jpeg;base64,' + p.data + ')"></div>').join('');
   const rows = [['圃場', S.sel.map(nf).join('、')], ['工程', S.stage.name]];
-  if (S.stage.unit) rows.push(['数値', S.value == null ? 'なし' : S.value + ' ' + S.stage.unit]);
+  if (S.stage.unit) rows.push([S.stage.unit === 'kg' ? '収量' : '数値', S.value == null ? 'なし' : S.value + ' ' + S.stage.unit]);
   rows.push(['記録者', S.user ? S.user.name : '']);
   $('summary').innerHTML = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>').join('');
   $('sendBtn').disabled = false; go('confirm');
@@ -894,7 +910,7 @@ $('sendBtn').addEventListener('click', async () => {
     records: S.sel.map(f => ({ record_id: uuid(), field_id: f })),   // 記録IDは端末で採番（GAS 側でも重複を弾く）
     stage_id: S.stage.stage_id, recorded_at: new Date().toISOString(), value: S.value,
     lat: S.pos ? S.pos.lat : null, lng: S.pos ? S.pos.lng : null,
-    photos: S.photos.map(p => ({ shot: p.shot, data: p.data })) } };
+    photos: allPhotos().map(p => ({ shot: p.shot, data: p.data })) } };
   try { await queue.put(item); } catch (e) { done('ng', '保存できませんでした', '端末の空き容量を確認してください'); return; }
   if (S.value != null) store.set('lastValue.' + S.stage.stage_id, S.value);
   S.sel.forEach(f => addCount(f, String(S.stage.stage_id), 1));   // ピンの色と回数にすぐ反映する
@@ -915,7 +931,7 @@ function done(kind, big, msg, keep) {
   const el = $('done'); el.className = 'open ' + kind;
   $('doneIcon').innerHTML = ICON[kind]; $('doneBig').textContent = big; $('doneMsg').textContent = msg;
   if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? 200 : [120, 80, 120]);
-  if (kind !== 'ng' && !keep) { closeOv('flow'); S.sel = []; S.photos = []; S.value = null; renderAll(); }   // 工程は選んだまま残す
+  if (kind !== 'ng' && !keep) { closeOv('flow'); S.sel = []; S.photos = []; S.extra = null; S.value = null; renderAll(); }   // 工程は選んだまま残す
   clearTimeout(doneTimer); doneTimer = setTimeout(() => el.classList.remove('open'), 2500);
 }
 $('done').addEventListener('click', () => $('done').classList.remove('open'));
@@ -982,7 +998,7 @@ function demoApi(b) {
       varieties: [{ variety_id: 'V01', name: '山田錦' }, { variety_id: 'V02', name: 'ヒノヒカリ' }, { variety_id: 'V03', name: 'コノホシ' }],
       stages: [['01', '健苗育成', '', '苗箱を真上から、苗を横から定規を添えて撮る'], ['02', '適性移植', '', '植付直後の株元に定規を当てて撮る'], ['03', '初期浅水', '本/株', '畦から圃場全景を撮る'],
         ['04', '雑草対策', '袋', '薬剤のラベルと、散布後の圃場全景を撮る'], ['05', '中干し開始', '本/株', '圃場全景と田面の近接を撮る'], ['06', '中干し終了', '', '圃場全景と田面の近接を撮る'],
-        ['07', '穂肥', '袋', '葉に葉色板を当てた近接と、肥料袋を撮る'], ['08', '適期収穫', 'kg', '穂の近接と、収穫後の圃場全景を撮る']].map(s => ({ stage_id: s[0], name: s[1], unit: s[2], guide: s[3] })) };
+        ['07', '穂肥', '袋', '葉に葉色板を当てた近接と、肥料袋を撮る', 'SPAD計', false], ['08', '適期収穫', 'kg', '穂の近接と、収穫後の圃場全景を撮る', 'SPAD計', true]].map(s => ({ stage_id: s[0], name: s[1], unit: s[2], guide: s[3], optional_shot: s[4] || '', value_required: s[5] === true })) };
   }
   if (b.action === 'records') return { ok: true, records: demo.recs, photos: [], analysis: [] };
   if (b.action === 'my') return { ok: true, records: demo.recs.slice() };
