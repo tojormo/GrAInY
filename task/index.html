@@ -549,33 +549,20 @@ function varietyOf(f) {
 // 選択中の工程を、その圃場で今年何回記録したか
 function countOf(k) { return S.stage && S.counts[k] ? (S.counts[k][String(S.stage.stage_id)] || 0) : 0; }
 
-// 担当者はピンの形で示す（色は工程の進み具合に使うため）。圃場マスタに出てくる順に ●■◆▲ を割り当てる。
-const SHAPES = [
-  '<circle cx="8" cy="8" r="6"/>', '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/>',
-  '<path d="M8 1l7 7-7 7-7-7z"/>', '<path d="M8 1.5l7 12.5H1z"/>'
-];
-let staffList = [];
+// 担当者（ピンの形は全員同じ。担当者名は、圃場を選んだときに下のシートへ出す）
 function staffOf(f) { return f['担当者'] || ''; }
-function shapeOf(f) { return Math.max(0, staffList.indexOf(staffOf(f))) % SHAPES.length; }
 
-// 担当者の形で描き、回数（2回以上）を中に書けるピン。Canvas に直接描くので、ピンが増えても DOM は増えない。
+// 回数（2回以上）を中に書けるピン。Canvas に直接描くので、ピンが増えても DOM は増えない。
 const Pin = L.CircleMarker.extend({
   _updatePath() {
     const r = this._renderer, ctx = r._ctx;
-    if (!r._drawing || !ctx || this._empty()) return;
-    const p = this._point, s = Math.max(Math.round(this._radius), 1), sh = this.options.shape || 0;
-    ctx.beginPath();
-    if (sh === 1) { const a = s * 0.92; ctx.rect(p.x - a, p.y - a, a * 2, a * 2); }
-    else if (sh === 2) { const a = s * 1.25; ctx.moveTo(p.x, p.y - a); ctx.lineTo(p.x + a, p.y); ctx.lineTo(p.x, p.y + a); ctx.lineTo(p.x - a, p.y); ctx.closePath(); }
-    else if (sh === 3) { const a = s * 1.2; ctx.moveTo(p.x, p.y - a); ctx.lineTo(p.x + a, p.y + a * 0.8); ctx.lineTo(p.x - a, p.y + a * 0.8); ctx.closePath(); }
-    else ctx.arc(p.x, p.y, s, 0, Math.PI * 2, false);
-    r._fillStroke(ctx, this);
+    r._updateCircle(this);
     const n = this.options.count;
-    if (!(n > 1)) return;
+    if (!(n > 1) || !r._drawing || !ctx || this._empty()) return;
     ctx.save();
     ctx.font = '800 12px Inter, "Noto Sans JP", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(n > 9 ? '9+' : String(n), p.x, p.y + (sh === 3 ? 2.5 : 0.5));
+    ctx.fillText(n > 9 ? '9+' : String(n), this._point.x, this._point.y + 0.5);
     ctx.restore();
   }
 });
@@ -644,14 +631,11 @@ function initMap() {
   map.addControl(new LocCtl());
   L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-  staffList = [];
-  S.master.fields.forEach(f => { const s = staffOf(f); if (staffList.indexOf(s) < 0) staffList.push(s); });
-  staffList.sort((x, y) => (x === '') - (y === ''));   // 担当なしは最後
   const pts = [];
   S.master.fields.forEach(f => {
     if (f.latitude == null || f.longitude == null) return;
     const ll = L.latLng(f.latitude, f.longitude); pts.push(ll);
-    const dot = new Pin(ll, { radius: 8, color: '#0b2a5b', weight: 2, fillColor: '#ffffff', fillOpacity: 1, shape: shapeOf(f) }).addTo(map);
+    const dot = new Pin(ll, { radius: 8, color: '#0b2a5b', weight: 2, fillColor: '#ffffff', fillOpacity: 1 }).addTo(map);
     dot.on('click', () => onPin(f));
     pins[f['圃場名']] = { f: f, dot: dot, ll: ll, lab: null };
   });
@@ -719,8 +703,7 @@ function syncLabel(k) {
 }
 function syncLabels() { Object.keys(pins).forEach(syncLabel); }
 function renderLegend() {
-  const ico = fill => '<svg viewBox="0 0 16 16" width="14" height="14" style="flex:0 0 auto"><g fill="' + (fill ? '#0b2a5b' : '#fff') + '" stroke="#0b2a5b" stroke-width="1.6">' + SHAPES[0] + '</g></svg>';
-  // 担当者の凡例は出さない（形の意味は、圃場を選ぶと下のシートに担当者名で出る）
+  const ico = fill => '<svg viewBox="0 0 16 16" width="14" height="14" style="flex:0 0 auto"><g fill="' + (fill ? '#0b2a5b' : '#fff') + '" stroke="#0b2a5b" stroke-width="1.6"><circle cx="8" cy="8" r="6"/></g></svg>';
   $('legend').innerHTML = !S.stage ? '' :
     '<span class="legend-item">' + ico(false) + '未記録</span><span class="legend-item">' + ico(true) + '記録済（数字は回数）</span>';
 }
