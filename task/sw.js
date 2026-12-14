@@ -1,10 +1,11 @@
 // 稲作作業記録：画面と地図タイルを端末に保存し、表示を速くして圏外でも開けるようにする。
 // GAS との通信は保存しない（記録の一時保存は index.html 側の IndexedDB が行う）。
-const CACHE = 'task-v11';            // 画面（HTML・Leaflet・ロゴなど）。中身を変えたら番号を上げる
+const CACHE = 'task-v12';            // 画面（HTML・Leaflet・ロゴなど）。中身を変えたら番号を上げる
 const TILES = 'task-tiles-v1';      // 地図タイル。画面を更新しても消さない
 const TILE_MAX = 2500;              // 保存するタイルの上限（航空写真で約50MB）
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'GrAInY_logo.png',
+  'favicon.svg', 'favicon.ico', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
 ];
